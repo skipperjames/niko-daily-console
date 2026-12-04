@@ -26028,6 +26028,12 @@ function renderDayDetail() {
             return (d.getMonth() + 1) + '/' + d.getDate() + ' 周' + ['日', '一', '二', '三', '四', '五', '六'][d.getDay()];
         }
         function tblRollOn() { try { return !!safeStorage.get('niko_tbl_roll_days', 1); } catch (e) { return true; } }
+        // 往后数 n 个工作日（跳过周末 / 法定节假日，调休上班照算）——B 面占两天要用
+        function tblShiftWorkday(dateStr, n) {
+            var d = dateStr;
+            for (var i = 0; i < (Number(n) || 0); i++) d = tblNextWorkday(tblDateAdd(d, 1));
+            return d;
+        }
         function tblAssignDates(reqs, startStr, roll) {
             var base = tblNextWorkday(startStr || tblStartDate());   // 起始日若落在休息日 → 先顺到最近工作日
             var cursor = base;
@@ -26037,9 +26043,16 @@ function renderDayDetail() {
             var dWed = tblDateAdd(wEnd, -2), dThu = tblDateAdd(wEnd, -1);
             var dSeq = 0;
             reqs.forEach(function (rq, i) {
+                // ★ 2026-12-04 用户定版：「B 级的素材自动占用两天，B 的素材都是两天做完，C 只占一天」。
+                //   spanDays = 这条要占几个工作日；B 面 = 2，其余（C 面 / 纯 D / 真人）= 1。
+                var span = (rq.cCount > 0 && String(rq.u || 'C').toUpperCase() === 'B') ? 2 : 1;
+                rq.spanDays = span;
                 if (TBL.dates[i]) rq.date = TBL.dates[i];            // 手选日期永远优先
                 else if (rq.cCount > 0) {                            // 含 C：每个 C 一天一个顺延（口径不变）
-                    if (roll) { rq.date = cursor; cursor = tblNextWorkday(tblDateAdd(cursor, 1)); }
+                    if (roll) {
+                        rq.date = cursor;
+                        for (var sp = 0; sp < span; sp++) cursor = tblNextWorkday(tblDateAdd(cursor, 1));
+                    }
                     else rq.date = base;
                 }
                 else if (rq.dCount > 0) rq.date = (dSeq++ % 2 === 0) ? dWed : dThu;   // 纯 D：周三/周四轮流平均
@@ -26325,7 +26338,9 @@ function renderDayDetail() {
             var meta = '<span class="task-project-pill"><span class="project-dot" style="background:' + col + '"></span>'
                 + (pj.flag ? '<span class="ev-flag">' + nikoFlagImg(pj.flag) + '</span> ' : '')
                 + escapeHtml(pj.name) + '</span>'
-                + '<span class="task-meta-tag">📅 ' + escapeHtml(date) + '</span>'
+                + '<span class="task-meta-tag">📅 ' + escapeHtml(date)
+                + (Number(rq.spanDays) > 1 ? ' → ' + escapeHtml(tblShiftWorkday(date, Number(rq.spanDays) - 1)) : '') + '</span>'
+                + (Number(rq.spanDays) > 1 ? '<span class="task-meta-tag">占 ' + rq.spanDays + ' 天</span>' : '')
                 + (rq.code ? '<span class="task-meta-tag">' + escapeHtml((rq.pfx || '') + rq.code) + '</span>' : '')
                 + (rq.mtype ? '<span class="task-meta-tag">' + escapeHtml(rq.mtype) + '</span>' : '')
                 + (rq.capNote ? '<span class="task-meta-tag tbl-cap-warn" title="' + escapeHtml(rq.capNote) + '">⚠ ' + escapeHtml(rq.cap.text || '') + '</span>' : '');
@@ -26392,7 +26407,7 @@ function renderDayDetail() {
         function tblFootHtml(d) {
             var n = (d.reqs || []).filter(function (rq, i) { return TBL.acts[i] !== 'skip'; }).length;
             return '<label class="tbl-fld">落在哪天<input type="date" id="tblDate" value="' + tblStartDate() + '" onchange="tblStartChanged()"></label>'
-                + '<label class="tbl-ck"><input type="checkbox" id="tblRollDays"' + (tblRollOn() ? ' checked' : '') + ' onchange="tblRollChanged()">每个 C 一天一个顺延</label>'
+                + '<label class="tbl-ck"><input type="checkbox" id="tblRollDays"' + (tblRollOn() ? ' checked' : '') + ' onchange="tblRollChanged()">每个 C 一天一个顺延（B 面占 2 天）</label>'
                 + '<label class="tbl-ck" title="法定节假日一定跳过；周末是否跳过看这个开关。调休上班的周末算工作日，照排。"><input type="checkbox" id="tblSkipWE"' + (TBL.skipWeekend !== false ? ' checked' : '') + ' onchange="tblSkipWkChanged()">跳过周末</label>'
                 + '<span class="tbl-sp"></span>'
                 + '<button class="btn-small" onclick="tblReset()">↺ 重新粘贴</button>'
@@ -26559,8 +26574,9 @@ function renderDayDetail() {
                 var day = TBL.dates[i] || rq.date || tblStartDate();
                 var dd = tblDedup({ title: rq.title, date: day, game: rq.game, mtype: rq.mtype, region: rq.region, cCount: rq.cCount, dCount: rq.dCount }, evs);
                 var isUpdate = (act === 'update' && dd.hits.length);
+                var spanEnd = (Number(rq.spanDays) > 1) ? tblShiftWorkday(day, Number(rq.spanDays) - 1) : day;
                 var payload = {
-                    title: rq.title, startDate: day, endDate: day,
+                    title: rq.title, startDate: day, endDate: spanEnd,
                     type: 'execute', startTime: '', endTime: '', priority: 'next', status: 'todo', repeat: null,
                     game: rq.game, region: rq.region || '',
                     materialType: rq.mtype, unit: rq.code,
@@ -48296,7 +48312,7 @@ if(typeof window !== 'undefined'){
 
         // ===== 新版本检测（合并时自动注入版本号，发现新版右下角小绿点提示，点一下即更新） =====
         // 该版本号由 verify_merge.py 合并时自动替换注入，形如 202608200839（可数值比较）
-        window.NIKO_VERSION = "202612040853";
+        window.NIKO_VERSION = "202612040915";
         // 版本号 → 可读时间（如 202609081941 → 2026-09-08 19:41），用于同步区展示最新版本更新时间
         function nikoFmtBuildVer(v) {
             if (!v || !/^\d{12}$/.test(v)) return v || '—';
