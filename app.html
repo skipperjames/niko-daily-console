@@ -1750,6 +1750,9 @@
         .floating-dock.in-plan { position: static; flex-direction: row; gap: 6px; align-items: center; z-index: auto; }
         .floating-dock.in-plan .dock-btn { width: 30px; height: 30px; font-size: 14px; border-radius: 8px; box-shadow: none; }
         .floating-dock.in-plan .dock-btn:hover { transform: none; }
+        /* 2026-12-04 用户要求：「表格录入放到外面常驻」→ 计划页工具坞默认只留 ✦ 一个开关，
+           番茄 / 捕获 / 标签 / 截图识别点开才出现（跟表格录入换位） */
+        .floating-dock.in-plan:not(.open) > .dock-btn:not(.dock-toggle) { display: none; }
         .floating-dock.in-plan.open {
             position: absolute; top: calc(100% + 8px); right: 0; left: auto;
             flex-direction: column; gap: 8px; align-items: stretch;
@@ -5413,6 +5416,24 @@ body.dark-mode .wal-set-row input{background:#14141c}
         }
         body.dark-mode .cd-badge.cd-d {
             background: #6b7280; color: #fff;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, .4);
+        }
+        /* B 级（B 面）：紫色，跟 C 的金黄一眼区分（2026-12-04 用户要求） */
+        .cd-badge.cd-b {
+            background: linear-gradient(180deg, #a855f7, #8b5cf6); color: #fff;
+            box-shadow: 0 1px 3px rgba(88, 28, 135, .45);
+        }
+        body.dark-mode .cd-badge.cd-b {
+            background: linear-gradient(180deg, #c084fc, #a855f7); color: #2e1065;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, .4);
+        }
+        /* A 级（A 面）：青色，备用 */
+        .cd-badge.cd-a {
+            background: linear-gradient(180deg, #22d3ee, #06b6d4); color: #083344;
+            box-shadow: 0 1px 3px rgba(8, 51, 68, .35);
+        }
+        body.dark-mode .cd-badge.cd-a {
+            background: linear-gradient(180deg, #67e8f9, #22d3ee); color: #083344;
             box-shadow: 0 1px 3px rgba(0, 0, 0, .4);
         }
         /* ★ 日历任务条（单日 + 跨天）：胶囊焊死在右端，名字独占左边全部宽度。
@@ -14366,7 +14387,8 @@ body.dark-mode .lbak-err { color: #fca5a5; }
                         <input type="number" id="maxDisplayInput" value="6" min="1" max="15" onchange="updateMaxDisplay()">
                         <span>条</span>
                     </div>
-                    <span id="planDockSlot" style="position:relative;display:inline-flex;align-items:center;gap:6px;margin-left:4px;"></span>
+                    <button class="btn-small" onclick="openTableImport()" title="从排期表框选复制，粘进来就变成任务。读的是表格格式，不识别、不会认错字，落库前先在「校对台」过一眼" style="background:#0ea5e9;border-color:#0ea5e9;color:#fff;">📋 表格录入</button>
+                <span id="planDockSlot" style="position:relative;display:inline-flex;align-items:center;gap:6px;margin-left:4px;"></span>
                     <input type="text" class="search-box" id="searchInput" placeholder="搜索任务..." oninput="render()">
                 </div>
             </div>
@@ -24329,13 +24351,20 @@ function renderDayDetail() {
         // 标题尾段形如「数字门-1C2D / Route RaiD-1C5D / 棋子通缉-4D」→ 解析出 cCount / dCount。
         // 必须锚定结尾：Route RaiD-1C5D 的名字里自带 D，全文搜字母会误判。
         // 没有后缀的（周会 / 整理排期）一律不标、不置顶。
+        // ★ 2026-12-04：完整制作单位从「只认 C」扩到 A / B / C（B 面要显示成 1B3D 牌子，不再掉成 3D）。
         function parseCD(title) {
-            var m = String(title || '').match(/(?:(\d+)\s*C)?\s*(\d+)\s*D\s*$/i);
-            if (!m) return null;
-            var c = m[1] ? parseInt(m[1], 10) : 0;
-            var d = m[2] ? parseInt(m[2], 10) : 0;
-            if (!c && !d) return null;
-            return { c: c, d: d };
+            var t = String(title || '');
+            var m = t.match(/(?:(\d+)\s*([ABC]))?\s*(\d+)\s*D\s*$/i);
+            if (m) {
+                var c = m[1] ? parseInt(m[1], 10) : 0;
+                var d = m[3] ? parseInt(m[3], 10) : 0;
+                if (!c && !d) return null;
+                return { c: c, d: d, u: c > 0 ? (m[2] || 'C').toUpperCase() : '' };
+            }
+            // 只有完整制作、没有迭代：修仙原生-2B / 某项目-1C
+            var m2 = t.match(/(\d+)\s*([ABC])\s*$/i);
+            if (m2) return { c: parseInt(m2[1], 10), d: 0, u: m2[2].toUpperCase() };
+            return null;
         }
         // 0 = 含 C（当天置顶）；1 = 其余（只有 D / 无后缀）
         function cdRank(ev) {
@@ -24346,24 +24375,33 @@ function renderDayDetail() {
         // 之前只写字母 C / D，数字藏在 tooltip 里，游戏名一长就永远看不到多少 D（实测 0/6 可见）。
         function cdText(p) {
             if (!p) return '';
-            return (p.c > 0 ? p.c + 'C' : '') + p.d + 'D';
+            var t = (p.c > 0 ? p.c + (p.u || 'C') : '');
+            if (p.d > 0) t += p.d + 'D';
+            return t;
         }
         // 名字里那段产能后缀要剥掉 —— 否则「Screw Project-1C5D」+ 胶囊 1C5D 重复两遍。
         // 只影响显示，ev.title 原值不动（排期解析、排序、tooltip 全靠它）。
         function stripCD(title) {
             var s = String(title || '');
-            var stripped = s.replace(/(?:(?:\d+)\s*C)?\s*(?:\d+)\s*D\s*$/i, '').replace(/[\s\-_·]+$/, '').trim();
+            var stripped = s.replace(/(?:(?:\d+)\s*[ABC])?\s*(?:\d+)\s*D\s*$/i, '')
+                .replace(/(?:\d+)\s*[ABC]\s*$/i, '')
+                .replace(/[\s\-_·]+$/, '').trim();
             return stripped || s;
         }
         function cdBadgeHtml(ev) {
             var p = parseCD(ev && ev.title);
             if (!p) return '';
             var t = cdText(p);
-            return '<span class="cd-badge ' + (p.c > 0 ? 'cd-c' : 'cd-d') + '" title="含 ' + p.c + ' 个 C｜' + p.d + ' 个 D">' + t + '</span>';
+            // 2026-12-04 用户要求：「这个也要写成牌子的形式 1B3D，颜色跟 C 级区分一下」
+            //   A / B / C 三种完整制作单位用不同色：C 金 / B 紫 / A 青；纯 D 仍灰。
+            var cls = p.u === 'B' ? 'cd-b' : (p.u === 'A' ? 'cd-a' : (p.c > 0 ? 'cd-c' : 'cd-d'));
+            var tip = p.u ? ('含 ' + p.c + ' 个 ' + p.u + (p.d > 0 ? '｜' + p.d + ' 个 D' : '')) : (p.d + ' 个 D');
+            return '<span class="cd-badge ' + cls + '" title="' + tip + '">' + t + '</span>';
         }
         function cdAttr(ev) {
             var p = parseCD(ev && ev.title);
-            return p ? (p.c > 0 ? 'c' : 'd') : '';
+            if (!p) return '';
+            return p.c > 0 ? String(p.u || 'C').toLowerCase() : 'd';
         }
 
         function createBoardCard(ev) {
@@ -48312,7 +48350,7 @@ if(typeof window !== 'undefined'){
 
         // ===== 新版本检测（合并时自动注入版本号，发现新版右下角小绿点提示，点一下即更新） =====
         // 该版本号由 verify_merge.py 合并时自动替换注入，形如 202608200839（可数值比较）
-        window.NIKO_VERSION = "202612040915";
+        window.NIKO_VERSION = "202612040920";
         // 版本号 → 可读时间（如 202609081941 → 2026-09-08 19:41），用于同步区展示最新版本更新时间
         function nikoFmtBuildVer(v) {
             if (!v || !/^\d{12}$/.test(v)) return v || '—';
