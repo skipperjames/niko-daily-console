@@ -5418,17 +5418,18 @@ body.dark-mode .wal-set-row input{background:#14141c}
             background: #6b7280; color: #fff;
             box-shadow: 0 1px 3px rgba(0, 0, 0, .4);
         }
-        /* B 级（B 面）：玫红实底 + 白细边（2026-12-04 用户定版 ②）
+        /* B 级（B 面）：玫红实底（2026-12-04 用户定版 ②）
            先说结论：紫跟紫色项目条糊在一起看不清；C 的金黄不动。
-           玫红跟金 / 灰 / 青 / 紫条全拉开，白描边是「比 C 更明显」的关键 ——
-           B 级自动占两天、难度更高，胶囊要在扫一眼时最先跳出来。 */
+           玫红跟金 / 灰 / 青 / 紫条全拉开，靠饱和度本身抢眼。
+           2026-12-04 09:55 用户点名：「白边去掉吧，看着不好看」→ 撤掉 1px inset 白描边，
+           阴影回到跟 C 胶囊同一档（0 1px 3px rgba(0,0,0,.25/.4)），三色胶囊质感统一。 */
         .cd-badge.cd-b {
             background: #e11d48; color: #fff;
-            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .55), 0 1px 3px rgba(159, 18, 57, .35);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, .25);
         }
         body.dark-mode .cd-badge.cd-b {
             background: #f43f5e; color: #fff;
-            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .7), 0 1px 3px rgba(0, 0, 0, .45);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, .4);
         }
         /* A 级（A 面）：青色，备用 */
         .cd-badge.cd-a {
@@ -48360,7 +48361,7 @@ if(typeof window !== 'undefined'){
 
         // ===== 新版本检测（合并时自动注入版本号，发现新版右下角小绿点提示，点一下即更新） =====
         // 该版本号由 verify_merge.py 合并时自动替换注入，形如 202608200839（可数值比较）
-        window.NIKO_VERSION = "202612040941";
+        window.NIKO_VERSION = "202612040954";
         // 版本号 → 可读时间（如 202609081941 → 2026-09-08 19:41），用于同步区展示最新版本更新时间
         function nikoFmtBuildVer(v) {
             if (!v || !/^\d{12}$/.test(v)) return v || '—';
