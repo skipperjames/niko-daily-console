@@ -5418,14 +5418,17 @@ body.dark-mode .wal-set-row input{background:#14141c}
             background: #6b7280; color: #fff;
             box-shadow: 0 1px 3px rgba(0, 0, 0, .4);
         }
-        /* B 级（B 面）：紫色，跟 C 的金黄一眼区分（2026-12-04 用户要求） */
+        /* B 级（B 面）：玫红实底 + 白细边（2026-12-04 用户定版 ②）
+           先说结论：紫跟紫色项目条糊在一起看不清；C 的金黄不动。
+           玫红跟金 / 灰 / 青 / 紫条全拉开，白描边是「比 C 更明显」的关键 ——
+           B 级自动占两天、难度更高，胶囊要在扫一眼时最先跳出来。 */
         .cd-badge.cd-b {
-            background: linear-gradient(180deg, #a855f7, #8b5cf6); color: #fff;
-            box-shadow: 0 1px 3px rgba(88, 28, 135, .45);
+            background: #e11d48; color: #fff;
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .55), 0 1px 3px rgba(159, 18, 57, .35);
         }
         body.dark-mode .cd-badge.cd-b {
-            background: linear-gradient(180deg, #c084fc, #a855f7); color: #2e1065;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, .4);
+            background: #f43f5e; color: #fff;
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .7), 0 1px 3px rgba(0, 0, 0, .45);
         }
         /* A 级（A 面）：青色，备用 */
         .cd-badge.cd-a {
@@ -14354,7 +14357,6 @@ body.dark-mode .lbak-err { color: #fca5a5; }
                     <button class="btn-small primary" style="background:#ec4899;border-color:#ec4899;" onclick="openMemorialModal()">💝 纪念日</button>
                     <button class="btn-small primary" style="background:#8b5cf6;border-color:#8b5cf6;" onclick="openMarketNodeModal()">🎯 买量节点</button>
                     <button class="btn-small primary" style="background:#f59e0b;border-color:#f59e0b;" onclick="openTimeAudit()" title="自动统计各轨道时长占比 vs 上周，回答时间花哪了">⏱ 时间审计</button>
-                    <button class="btn-small primary" style="background:#0ea5e9;border-color:#0ea5e9;" onclick="openTableImport()" title="从排期表框选复制，粘进来就变成任务。读的是表格格式，不识别、不会认错字，落库前先在「校对台」过一眼">📋 表格录入</button>
                     <label class="node-toggle" title="没做完的任务跨天自动往后挪到今天，不用手动拖。顺延过的任务卡上会标「↷ 顺延 N 天」">
                         <input type="checkbox" id="autoRolloverToggle" onchange="toggleAutoRollover(this.checked)" checked>
                         <span class="node-toggle-track"></span>
@@ -23936,8 +23938,12 @@ if (document.readyState === 'loading') {
                     .filter(x => x.ev.startDate === x.ev.endDate)
                     .sort((a, b) => (cdRank(a.ev) - cdRank(b.ev)) || (a.i - b.i))
                     .map(x => x.ev);
-                const cdHasTop = singleEvs.some(ev => cdRank(ev) === 0);
-                const cdFirstRestId = cdHasTop ? (singleEvs.find(ev => cdRank(ev) !== 0) || {}).id : null;
+                // 分区线（2026-12-04 扩档）：singleEvs 已按 cdRank 稳定排序，凡是「档位往上跳」的那一条
+                // 都画一条横线 → C 区收尾一条、B 区收尾一条。当天没有更高档位时自然不画。
+                const cdSepIds = {};
+                for (let si = 1; si < singleEvs.length; si++) {
+                    if (cdRank(singleEvs[si]) > cdRank(singleEvs[si - 1])) cdSepIds[singleEvs[si].id] = true;
+                }
                 singleEvs.forEach(ev => { if (chipShown < chipBudget) { renderList.push(ev); chipShown++; } });
                 renderList.forEach(ev => {
                     if (ev.__lanePad) {
@@ -23960,8 +23966,8 @@ if (document.readyState === 'loading') {
                     // C/D 标记（2026-11-23）：data-cd 只用于样式，不参与任何状态
                     const cdKind = cdAttr(ev);
                     if (cdKind) item.dataset.cd = cdKind;
-                    // 分区线：画在「当天第一条非 C 任务」上，前提是这天确实有 C（C 区在上、其余在下）
-                    if (cdFirstRestId && ev.id === cdFirstRestId) item.classList.add('cd-sep');
+                    // 分区线：这一条是下一个档位的首条（= 上一档的收尾线）
+                    if (cdSepIds[ev.id]) item.classList.add('cd-sep');
                     // 项目色（替代旧 6 固定轨道）
                     const project = getProject(ev.projectId);
                     item.style.setProperty('background-color', hexToRgba(project.color, 0.22), 'important');
@@ -24366,10 +24372,14 @@ function renderDayDetail() {
             if (m2) return { c: parseInt(m2[1], 10), d: 0, u: m2[2].toUpperCase() };
             return null;
         }
-        // 0 = 含 C（当天置顶）；1 = 其余（只有 D / 无后缀）
+        // 0 = C 面（当天置顶）；1 = B 面（紧随 C 之后 —— B 更难、自动占两天，但排序仍让 C 打头）；
+        // 2 = 其余（纯 D / 无后缀）。2026-12-04：从两档扩成三档，好让 B 区也能画出分隔线。
         function cdRank(ev) {
             var p = parseCD(ev && ev.title);
-            return (p && p.c > 0) ? 0 : 1;
+            if (!p || !(p.c > 0)) return 2;
+            var u = String(p.u || 'C').toUpperCase();
+            if (u === 'B') return 1;
+            return 0;   // C 面（A 面暂与 C 同档，保持 2026-11-23 的置顶口径不变）
         }
         // C = 金胶囊；D = 灰胶囊。★ 2026-11-26 用户定稿：徽章必须带数量（1C5D），
         // 之前只写字母 C / D，数字藏在 tooltip 里，游戏名一长就永远看不到多少 D（实测 0/6 可见）。
@@ -48350,7 +48360,7 @@ if(typeof window !== 'undefined'){
 
         // ===== 新版本检测（合并时自动注入版本号，发现新版右下角小绿点提示，点一下即更新） =====
         // 该版本号由 verify_merge.py 合并时自动替换注入，形如 202608200839（可数值比较）
-        window.NIKO_VERSION = "202612040920";
+        window.NIKO_VERSION = "202612040941";
         // 版本号 → 可读时间（如 202609081941 → 2026-09-08 19:41），用于同步区展示最新版本更新时间
         function nikoFmtBuildVer(v) {
             if (!v || !/^\d{12}$/.test(v)) return v || '—';
