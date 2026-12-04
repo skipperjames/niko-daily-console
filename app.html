@@ -25686,9 +25686,23 @@ function renderDayDetail() {
                 var raw = String(numRow[i] || '').trim();
                 var qty = parseInt(raw.replace(/[^\d]/g, ''), 10);
                 if (!qty || qty <= 0) continue;
+                // 2026-12-04：项目行是「规格词」时，向上找真正的游戏名拼上去（代号修仙 + 原生 → 修仙原生）
+                var projRaw = String(projRow[i] || '').trim();
+                var projName = projRaw;
+                if (TBL_SPEC_WORDS.test(projRaw)) {
+                    for (var pk = n - 5; pk >= 0; pk--) {
+                        var pv = String((filled[pk] || [])[i] || '').trim();
+                        if (!pv) continue;
+                        if (TBL_SPEC_WORDS.test(pv)) continue;      // 再上层的平台词（ios / 安卓 / 双端）跳过
+                        if (tblRegionOf(pv)) continue;              // 地区表头不当游戏名
+                        var topG = tblTopGame(pv);
+                        if (topG && projName.indexOf(topG) < 0) projName = topG + projName;
+                        break;
+                    }
+                }
                 leaves.push({
                     col: i, qty: qty,
-                    project: String(projRow[i] || '').trim(),
+                    project: projName,
                     mtype: String(typeRow[i] || '').trim(),
                     unit: String(unitRow[i] || '').trim(),
                     region: regionByCol[i] || '',
@@ -25739,6 +25753,19 @@ function renderDayDetail() {
         // ⚠️ 2026-09-28 修：只认「真节日」——「小游戏测试（按照双周储备）」这种
         //    「双周/产能」类储备不是节日，剥出来会得到「按照双周」这种垃圾标签（用户截图踩到）。
         //    规则：括号里的词必须包含一个已知节日名，才当节日储备。
+        // ★ 2026-12-04 用户定版（代号修仙那张表）：
+        //   项目行写的可能是「规格」而不是游戏名（原生 / 双端 / 小游戏…），真正的项目名在上一级。
+        //   → 「代号修仙」+「原生」= 项目名「修仙原生」（用户原话「项目名字要写成：修仙原生-1B3D」）。
+        //   项目行如果是真游戏名（同色连线 / 贪吃小火车 / Woody Dice Merge Puzzle）→ 不拼，照旧用小游戏名。
+        var TBL_SPEC_WORDS = /^(原生|双端|单端|三端|小游戏|小游戏测试|安卓|ios|iOS|ios版|苹果|pc|PC|h5|H5|web|WEB)$/;
+        // 上层游戏名清洗：去掉他自己表格的签名「接NIKO，」和「代号」标签
+        function tblTopGame(s) {
+            var t = String(s || '').trim();
+            if (!t) return '';
+            t = t.replace(/^接\s*niko\s*[，,、:：;；\s]*/i, '');
+            t = t.replace(/^代号\s*[:：]?\s*/, '');
+            return t.trim();
+        }
         var TBL_FEST_WORDS = ['元旦', '春节', '清明', '劳动', '五一', '端午', '中秋', '国庆', '新年', '元宵'];
         function tblReserveOf(name) {
             var s = String(name || ''), m = s.match(/[（(]\s*([^（）()]{1,10}?)\s*储备\s*[）)]/);
@@ -25814,11 +25841,15 @@ function renderDayDetail() {
                     // 该 C 自己的分组（有多个 C 时各自独立）
                     var g = grp(sk + '||' + (it.unit || 'C') + it.col, it.L);
                     g.cCount += it.qty;
-                    // 相邻的 D：先看左边那格，再看右边那格（col 必须严格相差 1）
-                    var left = (i > 0 && arr[i - 1].kind === 'D' && arr[i - 1].col === it.col - 1) ? i - 1 : -1;
-                    var right = (i + 1 < arr.length && arr[i + 1].kind === 'D' && arr[i + 1].col === it.col + 1) ? i + 1 : -1;
+                    // 相邻的 D：按「同组内有数量的格子序列」相邻算，不再要求网格列号严格相差 1。
+                    // ★ 2026-12-04 用户真实表（CS韩国每周制作规划2026 · 代号修仙）踩到：
+                    //   同一素材类型格下单位行是 `D C B`，数量行只有 D=3 和 B=1（C 那格空），
+                    //   按列号严格相差 1 时 B 无法吃到 D → 出「1B」+「3D」两条，而用户要 「1B3D」。
+                    //   arr 里只有**有数量**的叶子，所以「arr 相邻」= 中间没有任何有数量的格子 → 天然安全。
                     // 2026-12-04：同一格可能同时有 B 面和 C 面（修仙 1B3D + 1C2D）—— 一格 D 只能被一个单位吃掉，
                     //   否则两个单位会抢同一份 D，剩下的 D 还会被算成独立的「nD」。
+                    var left = (i > 0 && arr[i - 1].kind === 'D') ? i - 1 : -1;
+                    var right = (i + 1 < arr.length && arr[i + 1].kind === 'D') ? i + 1 : -1;
                     var pick = (left >= 0 && !used[left]) ? left : ((right >= 0 && !used[right]) ? right : -1);
                     if (pick >= 0) { g.dCount += arr[pick].qty; used[pick] = 1; }
                 });
@@ -48265,7 +48296,7 @@ if(typeof window !== 'undefined'){
 
         // ===== 新版本检测（合并时自动注入版本号，发现新版右下角小绿点提示，点一下即更新） =====
         // 该版本号由 verify_merge.py 合并时自动替换注入，形如 202608200839（可数值比较）
-        window.NIKO_VERSION = "202612040840";
+        window.NIKO_VERSION = "202612040851";
         // 版本号 → 可读时间（如 202609081941 → 2026-09-08 19:41），用于同步区展示最新版本更新时间
         function nikoFmtBuildVer(v) {
             if (!v || !/^\d{12}$/.test(v)) return v || '—';
