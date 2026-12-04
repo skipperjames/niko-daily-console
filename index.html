@@ -23939,13 +23939,19 @@ if (document.readyState === 'loading') {
                     .filter(x => x.ev.startDate === x.ev.endDate)
                     .sort((a, b) => (cdRank(a.ev) - cdRank(b.ev)) || (a.i - b.i))
                     .map(x => x.ev);
-                // 分区线（2026-12-04 扩档）：singleEvs 已按 cdRank 稳定排序，凡是「档位往上跳」的那一条
-                // 都画一条横线 → C 区收尾一条、B 区收尾一条。当天没有更高档位时自然不画。
-                const cdSepIds = {};
-                for (let si = 1; si < singleEvs.length; si++) {
-                    if (cdRank(singleEvs[si]) > cdRank(singleEvs[si - 1])) cdSepIds[singleEvs[si].id] = true;
-                }
                 singleEvs.forEach(ev => { if (chipShown < chipBudget) { renderList.push(ev); chipShown++; } });
+                // 分区线（2026-12-04 扩档 + 跨天过渡）：按 renderList 的**真实渲染顺序**统一判断，
+                // 凡是「档位往上跳」的那一条都画线。这样单日区内部（C→B→D）和
+                // 「跨天车道条 → 下方单日条」两种过渡都能覆盖 —— 之前只算 singleEvs，
+                // 而 B 面自动占两天、走的是甘特车道，跟下面的 D 之间永远画不出线（老板 12-04 点名）。
+                const cdSepIds = {};
+                let cdPrevRank = null;
+                renderList.forEach(ev => {
+                    if (ev.__lanePad) return;          // 透明垫片不参与档位比较
+                    const r = cdRank(ev);
+                    if (cdPrevRank !== null && r > cdPrevRank) cdSepIds[ev.id] = true;
+                    cdPrevRank = r;
+                });
                 renderList.forEach(ev => {
                     if (ev.__lanePad) {
                         const pad = document.createElement('div');
@@ -48361,7 +48367,7 @@ if(typeof window !== 'undefined'){
 
         // ===== 新版本检测（合并时自动注入版本号，发现新版右下角小绿点提示，点一下即更新） =====
         // 该版本号由 verify_merge.py 合并时自动替换注入，形如 202608200839（可数值比较）
-        window.NIKO_VERSION = "202612040954";
+        window.NIKO_VERSION = "202612041004";
         // 版本号 → 可读时间（如 202609081941 → 2026-09-08 19:41），用于同步区展示最新版本更新时间
         function nikoFmtBuildVer(v) {
             if (!v || !/^\d{12}$/.test(v)) return v || '—';
