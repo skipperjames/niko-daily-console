@@ -25718,9 +25718,17 @@ function renderDayDetail() {
                 .replace(/\s+/g, ' ')
                 .trim();
         }
-        function tblReqCode(c, d, real) {
+        // 完整制作单位：表里可能写 A / B / C（也可能写「A面」「B面」「C面」）。
+        // 2026-12-04 用户新增：有些需求是「1B3D」——B 面和 C 面同级，都算完整制作，各自吃自己那份迭代 D。
+        function tblMainUnit(u) {
+            var s = String(u || '').replace(/改工程/g, '').trim();
+            var m = s.match(/^([ABC])(?:面|版)?/i);
+            return m ? m[1].toUpperCase() : '';
+        }
+        function tblReqCode(c, d, real, u) {
             var t = '';
-            if (c > 0) t += c + 'C';
+            var U = u || 'C';                       // 完整制作单位字母（C 为缺省，兼容老口径）
+            if (c > 0) t += c + U;
             if (d > 0) t += d + 'D';
             if (real > 0) t += (t ? '+' : '') + '真人' + real + 'D';
             return t || '';
@@ -25772,9 +25780,11 @@ function renderDayDetail() {
             var order = [], map = {};
             function grp(key, L) {
                 if (!map[key]) {
-                    // key 形如「项目||素材类型||地区||改工程||C2」→ 从中还原 wl（工种标签）
+                    // key 形如「项目||素材类型||地区||改工程||B2」→ 从中还原 wl（工种标签）与完整制作单位字母
                     var wl = (key.split('||')[3] === '改工程') ? '改工程' : '';
-                    map[key] = { key: key, project: L.project || '', mtype: L.mtype || '', region: L.region || '', cCount: 0, dCount: 0, realCount: 0, wl: wl, col: L.col };
+                    var gid = key.split('||')[4] || '';
+                    var gU = /^[ABC]/.test(gid) ? gid.charAt(0) : '';   // 'A'/'B'/'C'；D 组为空
+                    map[key] = { key: key, project: L.project || '', mtype: L.mtype || '', region: L.region || '', cCount: 0, dCount: 0, realCount: 0, wl: wl, u: gU, col: L.col };
                     order.push(key);
                 }
                 return map[key];
@@ -25784,11 +25794,12 @@ function renderDayDetail() {
             leaves.forEach(function (L) {
                 var u0 = String(L.unit || '').trim();
                 var isWl = /改工程/.test(u0) || /改工程/.test(String(L.mtype || ''));   // 改工程 → 独立一条需求（不混进主 D）
-                var u = u0.replace(/改工程/g, '').trim();   // 剥掉工种词后看剩下什么：C / D / 真人（空 = 照 D 计）
-                var kind = /真人/.test(u) ? 'real' : (/^C$/i.test(u) ? 'C' : 'D');
+                var u = u0.replace(/改工程/g, '').trim();   // 剥掉工种词后看剩下什么：A/B/C / D / 真人（空 = 照 D 计）
+                var mu = tblMainUnit(u);                    // 'A' / 'B' / 'C'；空 = 不是完整制作
+                var kind = /真人/.test(u) ? 'real' : (mu ? 'C' : 'D');
                 var sk = (L.project || '') + '||' + (L.mtype || '') + '||' + (L.region || '') + '||' + (isWl ? '改工程' : '');
                 if (!segs[sk]) { segs[sk] = []; segOrder.push(sk); }
-                segs[sk].push({ col: (L.col == null ? -1 : L.col), kind: kind, qty: L.qty, L: L, wl: isWl ? '改工程' : '' });
+                segs[sk].push({ col: (L.col == null ? -1 : L.col), kind: kind, unit: mu, qty: L.qty, L: L, wl: isWl ? '改工程' : '' });
             });
             // ★ 配对：C 吃**紧邻它的那一格** D（列号严格相差 1；左右都认）。
             //   用户真实表里两种顺序都出现过：`D | C | 真人`（②段夹具 / 改工程夹具）
@@ -25801,12 +25812,14 @@ function renderDayDetail() {
                 arr.forEach(function (it, i) {
                     if (it.kind !== 'C') return;
                     // 该 C 自己的分组（有多个 C 时各自独立）
-                    var g = grp(sk + '||C' + it.col, it.L);
+                    var g = grp(sk + '||' + (it.unit || 'C') + it.col, it.L);
                     g.cCount += it.qty;
                     // 相邻的 D：先看左边那格，再看右边那格（col 必须严格相差 1）
                     var left = (i > 0 && arr[i - 1].kind === 'D' && arr[i - 1].col === it.col - 1) ? i - 1 : -1;
                     var right = (i + 1 < arr.length && arr[i + 1].kind === 'D' && arr[i + 1].col === it.col + 1) ? i + 1 : -1;
-                    var pick = left >= 0 ? left : right;
+                    // 2026-12-04：同一格可能同时有 B 面和 C 面（修仙 1B3D + 1C2D）—— 一格 D 只能被一个单位吃掉，
+                    //   否则两个单位会抢同一份 D，剩下的 D 还会被算成独立的「nD」。
+                    var pick = (left >= 0 && !used[left]) ? left : ((right >= 0 && !used[right]) ? right : -1);
                     if (pick >= 0) { g.dCount += arr[pick].qty; used[pick] = 1; }
                 });
                 // 没被吃掉的 D：按「连续列段」合并成组
@@ -25911,7 +25924,7 @@ function renderDayDetail() {
                             game: base, rawProject: g.project, mtype: g.mtype, region: g.region,
                             cCount: 1, dCount: per, realCount: 0, pfx: pfx, wl: '',
                             cap: cap, capNote: '',
-                            code: tblReqCode(1, per, 0), kind: 'main', col: g.col + ci * 0.01
+                            code: tblReqCode(1, per, 0, g.u), u: g.u || 'C', kind: 'main', col: g.col + ci * 0.01
                         });
                         used += per;
                     }
@@ -25921,7 +25934,7 @@ function renderDayDetail() {
                             game: base, rawProject: g.project, mtype: g.mtype, region: g.region,
                             cCount: 0, dCount: dLeft, realCount: 0, pfx: pfx, wl: '',
                             cap: cap, capNote: '',
-                            code: tblReqCode(0, dLeft, 0), kind: 'main', col: g.col + 0.5
+                            code: tblReqCode(0, dLeft, 0, g.u), u: g.u || 'C', kind: 'main', col: g.col + 0.5
                         });
                     }
                     return;
@@ -25931,7 +25944,7 @@ function renderDayDetail() {
                         game: base, rawProject: g.project, mtype: g.mtype, region: g.region,
                         cCount: g.cCount, dCount: g.dCount, realCount: 0, pfx: pfx, wl: wl,
                         cap: cap, capNote: '',
-                        code: wl + tblReqCode(g.cCount, g.dCount, 0), kind: 'main'
+                        code: wl + tblReqCode(g.cCount, g.dCount, 0, g.u), u: g.u || 'C', kind: 'main'
                     });
                 }
                 if (g.realCount > 0) {
@@ -25939,7 +25952,7 @@ function renderDayDetail() {
                         game: base, rawProject: g.project, mtype: g.mtype, region: g.region,
                         cCount: 0, dCount: 0, realCount: g.realCount, pfx: pfx, wl: wl,
                         cap: cap, capNote: '',
-                        code: wl + '真人' + g.realCount + 'D', kind: 'real'
+                        code: wl + '真人' + g.realCount + 'D', u: g.u || 'C', kind: 'real'
                     });
                 }
             });
@@ -25950,7 +25963,7 @@ function renderDayDetail() {
                 if (!rq.cap || rq.kind !== 'main') return;
                 if (!(rq.cCount > 0)) return;
                 var a = [], b = [];
-                if (rq.cCount !== rq.cap.c) a.push('C ' + rq.cCount + '≠' + rq.cap.c);
+                if (rq.cCount !== rq.cap.c) a.push((rq.u || 'C') + ' ' + rq.cCount + '≠' + rq.cap.c);
                 if (rq.dCount !== rq.cap.d) b.push('D ' + rq.dCount + '≠' + rq.cap.d);
                 if (a.length || b.length) rq.capNote = '表里标 ' + rq.cap.text + '，实际解析出 ' + rq.code + '（' + a.concat(b).join(' · ') + '）';
             });
@@ -26059,17 +26072,27 @@ function renderDayDetail() {
                 .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}\u{20E3}]/gu, '')
                 .replace(/\s+/g, '');
         }
+        // 标题里的完整制作单位（1B3D → B / 1C3D → C / 5D → 空）——查重时用来区分同素材类型下的不同工种
+        function tblCodeUnit(t) {
+            var m = String(t || '').match(/-\s*(\d+)\s*([ABC])\s*\d+\s*D/);
+            return m ? m[2] : '';
+        }
         function tblDedup(rq, list) {
             var w = tblWeekRange(rq.date);   // 严格按这条需求的落天换算周期
             var evs = list || safeStorage.get('work_calendar_events', []) || [];
             var my = tblNormTitle(rq.title);
+            var myU = tblCodeUnit(rq.title);   // 本条的单位字母（1B3D → B）
             var hits = evs.filter(function (e) {
                 var dt = e.startDate || '';
                 if (!(dt >= w.start && dt < w.end)) return false;
                 if (tblNormTitle(e.title) === my) return true;
                 // 同一素材类型下现在会拆出「主条 + 改工程条」（2026-09-18），比对时必须区分工种，否则两条会互相误判成重复
+                // 2026-12-04：同素材类型下还可能同时有 1B3D / 1C3D —— 两边都解析出单位且不同就不算同类，
+                //   但老格式标题（🐝 蜜蜂1迭3-5D）解析不出单位，必须照旧允许认领，别把「老格式→新卡」堵死。
+                var eu = tblCodeUnit(e.title);
                 if (rq.game && (e.region || '') === (rq.region || '') && tblNormGame(e.game) === tblNormGame(rq.game) && (e.materialType || '') === (rq.mtype || '')
-                    && (/改工程/.test(e.title || '') === /改工程/.test(rq.title || ''))) return true;
+                    && (/改工程/.test(e.title || '') === /改工程/.test(rq.title || ''))
+                    && (!eu || !myU || eu === myU)) return true;
                 return false;
             });
             if (!hits.length) return { state: 'new', hits: [] };
@@ -26093,13 +26116,16 @@ function renderDayDetail() {
             var rc = {};
             reqs.forEach(function (rq) {
                 if (!rq.region) return;
-                var o = rc[rq.region] || (rc[rq.region] = { n: 0, c: 0, d: 0, r: 0 });
+                var o = rc[rq.region] || (rc[rq.region] = { n: 0, c: 0, d: 0, r: 0, units: {} });
                 o.n++; o.c += rq.cCount || 0; o.d += rq.dCount || 0; o.r += rq.realCount || 0;
+                if (rq.cCount > 0) { var uu = rq.u || 'C'; o.units[uu] = (o.units[uu] || 0) + rq.cCount; }
             });
             Object.keys(rc).forEach(function (k) {
                 var o = rc[k];
                 h += '<span class="tbl-chip reg">' + nikoFlagImg(tblRegionFlag(k), 'tbl-chip-flag') + ' ' + tblRegionMeta(k).name
-                    + ' <b>' + o.n + '</b> 条 · ' + o.c + 'C ' + o.d + 'D' + (o.r ? ' ' + o.r + '真人' : '') + '</span>';
+                    + ' <b>' + o.n + '</b> 条 · '
+                    + (['C', 'B', 'A'].filter(function (u) { return o.units[u]; }).map(function (u) { return o.units[u] + u; }).join(' ') || o.c + 'C')
+                    + ' ' + o.d + 'D' + (o.r ? ' ' + o.r + '真人' : '') + '</span>';
             });
             if (TBL.degraded) h += '<span class="tbl-chip bad">纯文本降级：列归属可能不准</span>';
             return h;
@@ -26113,17 +26139,27 @@ function renderDayDetail() {
         }
         // ---- v5：原表合计（C / D / 真人）→ 跟原表「数量」行对数 ----
         function tblTotals(d) {
-            var t = { c: 0, d: 0, r: 0 };
+            var t = { c: 0, d: 0, r: 0, units: {} };
             ((d && d.reqs) || []).forEach(function (rq) {
                 t.c += rq.cCount || 0; t.d += rq.dCount || 0; t.r += rq.realCount || 0;
+                if (rq.cCount > 0) {
+                    var u = rq.u || 'C';
+                    t.units[u] = (t.units[u] || 0) + rq.cCount;
+                }
             });
             return t;
         }
         function tblTotalsHtml(d) {
             var t = tblTotals(d);
+            var us = ['C', 'B', 'A'].filter(function (u) { return t.units && t.units[u]; });
+            if (!us.length) us = ['C'];
+            var uHtml = '';
+            us.forEach(function (u) {
+                uHtml += '<b class="c">' + u + '×' + t.units[u] + '</b><span class="sep">·</span>';
+            });
             return '<span class="sum" id="tblSum" title="按解析出的需求合计 —— 拿它跟原表的「数量」行对数">'
                 + '<span class="lb">原表合计</span>'
-                + '<b class="c">C×' + t.c + '</b><span class="sep">·</span>'
+                + uHtml
                 + '<b class="d">D×' + t.d + '</b>'
                 + (t.r ? '<span class="sep">·</span><b class="r">真人×' + t.r + '</b>' : '')
                 + '</span>';
@@ -26457,7 +26493,7 @@ function renderDayDetail() {
         function tblReqNote(rq) {
             if (!rq) return '';
             var p = [];
-            if (rq.cCount) p.push(rq.cCount + ' 条完整制作 C');
+            if (rq.cCount) p.push(rq.cCount + ' 条完整制作 ' + (rq.u || 'C'));
             if (rq.dCount) p.push(rq.dCount + ' 条迭代 D');
             if (rq.realCount) p.push(rq.realCount + ' 条真人素材');
             var s = p.join(' + ');
@@ -48229,7 +48265,7 @@ if(typeof window !== 'undefined'){
 
         // ===== 新版本检测（合并时自动注入版本号，发现新版右下角小绿点提示，点一下即更新） =====
         // 该版本号由 verify_merge.py 合并时自动替换注入，形如 202608200839（可数值比较）
-        window.NIKO_VERSION = "202611261551";
+        window.NIKO_VERSION = "202612040840";
         // 版本号 → 可读时间（如 202609081941 → 2026-09-08 19:41），用于同步区展示最新版本更新时间
         function nikoFmtBuildVer(v) {
             if (!v || !/^\d{12}$/.test(v)) return v || '—';
