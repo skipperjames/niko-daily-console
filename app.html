@@ -14387,7 +14387,7 @@ body.dark-mode .lbak-err { color: #fca5a5; }
                     </div>
                     <div class="display-setting">
                         <label>单日显示</label>
-                        <input type="number" id="maxDisplayInput" value="6" min="1" max="15" onchange="updateMaxDisplay()">
+                        <input type="number" id="maxDisplayInput" value="8" min="1" max="15" onchange="updateMaxDisplay()">
                         <span>条</span>
                     </div>
                     <button class="btn-small" onclick="openTableImport()" title="从排期表框选复制，粘进来就变成任务。读的是表格格式，不识别、不会认错字，落库前先在「校对台」过一眼" style="background:#0ea5e9;border-color:#0ea5e9;color:#fff;">📋 表格录入</button>
@@ -16729,7 +16729,9 @@ body.dark-mode .lbak-err { color: #fca5a5; }
         }
 
         // ========== 状态 & 配置 ==========
-        let MAX_EVENTS_PER_DAY = 6;
+        // 单日显示条数：默认 8 条（2026-12-10 老板定）；手动调整后按本机记住，刷新不回退
+        const _NP_MAX_PER_DAY = parseInt(safeStorage.get('niko_max_events_per_day', 8), 10);
+        let MAX_EVENTS_PER_DAY = (_NP_MAX_PER_DAY >= 1 && _NP_MAX_PER_DAY <= 20) ? _NP_MAX_PER_DAY : 8;
 
         // 状态颜色配置
         const DEFAULT_STATUS_COLORS = {
@@ -22567,6 +22569,9 @@ if (document.readyState === 'loading') {
             row.innerHTML = '<div class="week-header-cell">周一</div><div class="week-header-cell">周二</div><div class="week-header-cell">周三</div><div class="week-header-cell">周四</div><div class="week-header-cell">周五</div><div class="week-header-cell">周六</div><div class="week-header-cell">周日</div>';
             const sel = document.getElementById('weekStartSel');
             if (sel && Number(sel.value) !== nikoWeekStartDay()) sel.value = String(nikoWeekStartDay());
+            // 单日显示条数回填（默认 8，或本机上次设置值），保证输入框与真实生效值一致
+            const mdi = document.getElementById('maxDisplayInput');
+            if (mdi && Number(mdi.value) !== MAX_EVENTS_PER_DAY) mdi.value = String(MAX_EVENTS_PER_DAY);
         }
         function changeWeekStart() {
             const sel = document.getElementById('weekStartSel');
@@ -23597,7 +23602,11 @@ if (document.readyState === 'loading') {
         function goToToday() { selectedDate = new Date(); currentWeekStart = calMonday(selectedDate); render(); }
         function updateMaxDisplay() {
             const val = parseInt(document.getElementById('maxDisplayInput').value);
-            if (val >= 1 && val <= 20) { MAX_EVENTS_PER_DAY = val; render(); }
+            if (val >= 1 && val <= 20) {
+                MAX_EVENTS_PER_DAY = val;
+                safeStorage.set('niko_max_events_per_day', val);   // 记住本机选择，刷新不回退
+                render();
+            }
         }
 
         /* ===== 09 日历格内嵌习惯点阵（2026-10-09）=====
@@ -48367,7 +48376,7 @@ if(typeof window !== 'undefined'){
 
         // ===== 新版本检测（合并时自动注入版本号，发现新版右下角小绿点提示，点一下即更新） =====
         // 该版本号由 verify_merge.py 合并时自动替换注入，形如 202608200839（可数值比较）
-        window.NIKO_VERSION = "202612041004";
+        window.NIKO_VERSION = "202612100855";
         // 版本号 → 可读时间（如 202609081941 → 2026-09-08 19:41），用于同步区展示最新版本更新时间
         function nikoFmtBuildVer(v) {
             if (!v || !/^\d{12}$/.test(v)) return v || '—';
