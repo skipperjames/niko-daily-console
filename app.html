@@ -38123,6 +38123,15 @@ function renderDayDetail() {
         }
 
         // 拉取：云端 → 本地（云端写成功后才应用）
+        /* ★ 2026-12-13 手机端「同步不了」根治（写保护）
+           现场：手机浏览器存储上限远比桌面小（iOS Safari 单站点约 5MB，按 UTF-16 算，
+                 120 万字符就等于 2.4MB，还没算便签备份和多余的历史版本）。
+           旧代码这里是一句裸的 localStorage.setItem —— 只要某个键写不进（QuotaExceededError），
+           整个拉取循环当场抛错崩掉：前面的键写进去了、后面的没写，云端却已经更新过，
+           于是这台设备永远卡在「半同步」，每轮都失败，表现就是「连上了但数据一直不动」。
+           口径：单键写失败只跳过这个键并记账，不许拖垮整轮；写失败的键**不写进快照**
+                 （否则下轮会以为本地已是云端值，再也不重试）；结束时明确告诉用户是空间满了。 */
+        const quotaFailed = [];
         for (const k of pullKeys) {
             if (pullSkip.has(k)) continue;
             if (remoteKeys[k]) {
@@ -38131,11 +38140,24 @@ function renderDayDetail() {
                     addLog(`跳过拉取 ${k}（云端这份是空壳，保留本地）`, 'warn');
                     continue;
                 }
-                localStorage.setItem(k, remoteKeys[k].value);
+                try {
+                    localStorage.setItem(k, remoteKeys[k].value);
+                } catch (e) {
+                    quotaFailed.push(k);
+                    addLog(`⚠️ 拉取 ${k} 写不进本机（${(e && e.name) || 'Error'}）—— 这台设备存储满了，本轮跳过该键`, 'err');
+                    continue;
+                }
                 snapshotNow[k] = remoteKeys[k].value;
                 pulled++;
                 addLog(`拉取 ${k}`, 'ok');
             }
+        }
+        if (quotaFailed.length) {
+            addLog('🛑 本机存储不足：' + quotaFailed.length + ' 个键没拉下来（' + quotaFailed.slice(0, 5).join('、')
+                + (quotaFailed.length > 5 ? ' …' : '') + '）。去「数据管理 → 本机存储」清一下旧数据再同步', 'err');
+            try {
+                if (typeof showToast === 'function') showToast('⚠️ 本机存储不足，' + quotaFailed.length + ' 项没同步下来');
+            } catch (e) {}
         }
         saveSnapshot(snapshotNow, channel);
 
@@ -48575,7 +48597,7 @@ if(typeof window !== 'undefined'){
 
         // ===== 新版本检测（合并时自动注入版本号，发现新版右下角小绿点提示，点一下即更新） =====
         // 该版本号由 verify_merge.py 合并时自动替换注入，形如 202608200839（可数值比较）
-        window.NIKO_VERSION = "202612131410";
+        window.NIKO_VERSION = "202612131411";
         // 版本号 → 可读时间（如 202609081941 → 2026-09-08 19:41），用于同步区展示最新版本更新时间
         function nikoFmtBuildVer(v) {
             if (!v || !/^\d{12}$/.test(v)) return v || '—';
