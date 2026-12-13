@@ -46509,7 +46509,8 @@ if(typeof window !== 'undefined'){
             'niko_habits': '习惯',
             'niko_habit_logs': '打卡记录',
             'niko_pomodoro_logs': '番茄记录',
-            'niko_knowledge': '知识库',
+            // 2026-12-13：标签写清楚 —— 这不是"下线板块的残留"，是便签/日记/计划往这里沉淀的正文备份
+            'niko_knowledge': '知识库沉淀（便签·日记备份）',
             'niko_team_base': '团队看板（基础）',
             'niko_team_data': '团队看板（数据）',
             'niko_memberships': '会员',
@@ -46555,7 +46556,14 @@ if(typeof window !== 'undefined'){
             { board: '团队看板', keys: ['niko_team_base', 'niko_team_data', 'niko_team_me', 'niko_team_roles', 'niko_team_token', 'niko_team_tone'] },
             { board: '育儿手册', keys: ['niko_parenting_advice', 'niko_parenting_checklist', 'niko_parenting_news', 'niko_parenting_principles', 'niko_parenting_seed_version', 'niko_parenting_updated_at'] },
             { board: '梗库',     keys: ['niko_memes', 'niko_memes_v2', 'niko_meme_recommend', 'niko_meme_taboos', 'niko_meme_updated_at', 'niko_meme_rec_updated_at', 'niko_meme_seed_version', 'niko_meme_sidebar_collapsed'] },
-            { board: '文案库',   keys: ['niko_copy_library', 'niko_copy_library_v2', 'niko_copy_recommend', 'niko_copy_rec_updated_at', 'niko_copy_seed_version', 'niko_copy_sidebar_collapsed'] }
+            { board: '文案库',   keys: ['niko_copy_library', 'niko_copy_library_v2', 'niko_copy_recommend', 'niko_copy_rec_updated_at', 'niko_copy_seed_version', 'niko_copy_sidebar_collapsed'] },
+            // ★ 2026-12-13 新增：旧版「数据安全闸」的回收站。
+            //   那道闸（整块删数据时把原值存进回收站）的代码早就删了，键名 del_bin 也没有
+            //   niko_ / work_calendar_ 前缀 —— 所以它既不会被云同步收集，也没有任何活代码再写它，
+            //   是纯粹的历史垃圾。现场实测它一家占了 60.8 万字符（总量的整整一半），
+            //   把这个浏览器顶到了 23% 的用量上 —— 用户看到存储面板第一行就是它，会觉得"根本没清干净"。
+            //   列进清单后可以一键清掉（清理前照样先落一份本机快照）。
+            { board: '旧版回收站', keys: ['del_bin'] }
         ];
 
         function nikoDeadScan() {
@@ -48567,7 +48575,7 @@ if(typeof window !== 'undefined'){
 
         // ===== 新版本检测（合并时自动注入版本号，发现新版右下角小绿点提示，点一下即更新） =====
         // 该版本号由 verify_merge.py 合并时自动替换注入，形如 202608200839（可数值比较）
-        window.NIKO_VERSION = "202612131407";
+        window.NIKO_VERSION = "202612131410";
         // 版本号 → 可读时间（如 202609081941 → 2026-09-08 19:41），用于同步区展示最新版本更新时间
         function nikoFmtBuildVer(v) {
             if (!v || !/^\d{12}$/.test(v)) return v || '—';
