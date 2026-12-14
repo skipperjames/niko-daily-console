@@ -37615,6 +37615,8 @@ function renderDayDetail() {
             state.ghConnected = true;
             state.ghConnecting = false;
             state.ghBackOffUntil = 0;
+            ghRetryCount = 0;                                            // 连上就清零退避计数
+            if (ghRetryTimer) { clearTimeout(ghRetryTimer); ghRetryTimer = null; }
             saveSettings();
             const remote = await readRemoteGh();
             addLog(remote ? '✅ 已连接 GitHub 云端文件' : '✅ 已连接 GitHub（首次同步将全量上传）', 'ok');
@@ -37628,10 +37630,48 @@ function renderDayDetail() {
         } catch (e) {
             state.ghConnected = false;
             state.ghConnecting = false;
-            addLog('GitHub 连接失败：' + e.message, 'err');
+            const msg = String((e && e.message) || e);
+            /* ★ 2026-12-14：区分「网络不通」和「凭证不对」。
+               现场（老板截图）：19:36 一次 `Failed to fetch`，20:11 仍是「未连接任何同步通道，跳过同步」——
+               因为 startPolling 只在 ghConnected 时起定时器，一次网络抖动之后**再也没人试过**，
+               表现就是「电脑端又开始同步不了了」，只能手动点连接。
+               口径：网络类失败按退避自动重连（不用管）；凭证类失败（401/404）不重试 ——
+               那必须由用户去换 Token，重试只是刷日志。 */
+            const netish = /Failed to fetch|NetworkError|Load failed|network|timed out|aborted|ERR_/i.test(msg);
+            if (netish) {
+                addLog('GitHub 连接失败：到 api.github.com 的网络不通（' + msg + '）。'
+                    + '常见原因：代理 / VPN 断了、公司防火墙、浏览器离线。网络恢复后会自动重连，不用手动点。', 'err');
+                scheduleGhRetry();
+            } else {
+                addLog('GitHub 连接失败：' + msg, 'err');
+            }
             renderUI();
             renderGhUI();
         }
+    }
+
+    /* ★ 2026-12-14 GitHub 自动重连（网络类失败专用）
+       退避 10s → 20s → 40s → 80s → 160s → 300s…，最多 8 次（约 20 分钟）。
+       成功一次就清零；凭证类失败不进这里（见 ghConnect 的 catch）。 */
+    let ghRetryTimer = null;
+    let ghRetryCount = 0;
+    const GH_RETRY_MAX = 8;
+    function scheduleGhRetry() {
+        if (ghRetryTimer) return;
+        if (!state.ghOwner || !state.ghRepo || !state.ghToken) return;   // 没配置就别重试
+        if (ghRetryCount >= GH_RETRY_MAX) {
+            addLog('GitHub 自动重连已暂停（连续 ' + GH_RETRY_MAX + ' 次失败）。网络恢复后点「⚡ 立即同步」会再试', 'warn');
+            return;
+        }
+        const wait = Math.min(30000, 10000 * Math.pow(2, ghRetryCount));
+        ghRetryCount++;
+        addLog('将在 ' + Math.round(wait / 1000) + ' 秒后自动重连 GitHub（第 ' + ghRetryCount + '/' + GH_RETRY_MAX + ' 次）', 'info');
+        ghRetryTimer = setTimeout(function () {
+            ghRetryTimer = null;
+            if (state.ghConnected || state.ghConnecting) return;
+            if (document.hidden) { scheduleGhRetry(); return; }   // 页面在后台就先不折腾，等回前台
+            ghConnect();
+        }, wait);
     }
 
     function ghDisconnect() {
@@ -38421,9 +38461,17 @@ function renderDayDetail() {
         if (state.ghPollTimer) { clearInterval(state.ghPollTimer); state.ghPollTimer = null; }
     }
     function onVisibility() {
-        if (!document.hidden && !state.syncing && activeChannels().length > 0) {
+        if (document.hidden || state.syncing) return;
+        if (activeChannels().length > 0) {
             addLog('页面回到前台，立即同步', 'info');
             doSync();
+            return;
+        }
+        // ★ 2026-12-14：配置了 GitHub 但没连上（多半是刚才网络断了）→ 回前台补一次重连，
+        //   否则用户看到的就是「明明配过，却一直是未连接通道」。凭证坏了不会在这里重试。
+        if (!state.ghConnected && state.ghOwner && state.ghRepo && state.ghToken) {
+            addLog('页面回到前台，尝试重连 GitHub', 'info');
+            ghConnect();
         }
     }
 
@@ -48597,7 +48645,7 @@ if(typeof window !== 'undefined'){
 
         // ===== 新版本检测（合并时自动注入版本号，发现新版右下角小绿点提示，点一下即更新） =====
         // 该版本号由 verify_merge.py 合并时自动替换注入，形如 202608200839（可数值比较）
-        window.NIKO_VERSION = "202612131411";
+        window.NIKO_VERSION = "202612142018";
         // 版本号 → 可读时间（如 202609081941 → 2026-09-08 19:41），用于同步区展示最新版本更新时间
         function nikoFmtBuildVer(v) {
             if (!v || !/^\d{12}$/.test(v)) return v || '—';

@@ -24,7 +24,7 @@ const MIRROR_TIMEOUT = 12000;   // 镜像正常 6.5s；超这个数就当它挂�
 //   作用：jsDelivr 按 branch 缓存，purge 生效慢（实测部署后 4 分钟还可能是上一版）——
 //   拿到镜像页面后先看它里面有没有这串构建号，没有就说明是旧版，直接回退本站。
 //   这样「镜像滞后」永远不会把旧版喂给用户，最多这一次退化成慢一点。
-const MIRROR_BUILD = '202612131411';
+const MIRROR_BUILD = '202612142018';
 
 // ── 安全闸（注入页面）───────────────────────────────────
 // 写成函数再用 toString() 序列化 —— 避免在 sw.js 里手动转义引号（历史教训：引号截断静默失效）。
@@ -139,6 +139,35 @@ function mirrorPath(p) {
     return p;
 }
 
+/* ★ 2026-12-14 缓存版本标记（根治「页面长期停在旧版」）
+   现场：老板电脑上「最新版本更新」一直显示 2026-11-16 10:20，而线上早已是 12-13 的版本。
+   原因链（三环扣死）：
+     ① 镜像 jsDelivr 回源到 raw.githubusercontent，文件被截断到 ~990KB（真身 3.4MB）→ isFreshBuild 不通过；
+     ② 回退本站 GitHub Pages 极慢（老板自己实测 116s）→ 后台 net 撑不到 cache.put 就被浏览器回收；
+     ③ 而 fetch 处理里「有缓存就立刻给」把 11-16 那份当成了有效版本 —— 一给就是一个月。
+   口径：每次成功缓存页面时，顺带存一个几十字节的构建号标记；下次导航先读标记，
+        与本 SW 的 MIRROR_BUILD 不一致 → 当成没缓存，走网络（带超时兜底旧缓存，绝不白屏）。
+        老缓存没有标记 → 也当不一致，逼它走一次网络把标记补上。 */
+const VER_TAG_URL = '/__niko_cached_build__';
+
+function withTimeout(promise, ms) {
+    return Promise.race([
+        promise,
+        new Promise(function (_, rej) { setTimeout(function () { rej(new Error('sw fetch timeout')); }, ms); })
+    ]);
+}
+
+// 缓存里那份是不是本次部署？读不到标记 / 标记对不上 → false
+async function cachedBuildIsFresh(cache) {
+    if (!MIRROR_BUILD) return false;
+    try {
+        var r = await cache.match(VER_TAG_URL);
+        if (!r) return false;
+        var tv = (await r.text()).trim();
+        return tv === MIRROR_BUILD;
+    } catch (err) { return false; }
+}
+
 function looksLikePage(t) {
     if (!t || t.length < 5000) return false;                 // 真页面 2.8MB，太短说明拿到的是错误页/占位页
     return /<!doctype html|<html[\s>]/i.test(t.slice(0, 3000));
@@ -224,6 +253,13 @@ self.addEventListener('fetch', function (e) {
         return;
     }
 
+    // ★ 2026-12-14：SW 自身不进缓存 —— 缓存策略升级后必须能拿到新的 sw.js，
+    // 否则「修好缓存策略」这件事本身会被旧缓存锁死。
+    if (/\/sw\.js$/.test(url.pathname)) {
+        e.respondWith(fetch(req, { cache: 'no-store' }));
+        return;
+    }
+
     var isNav = req.mode === 'navigate';
     var forceFresh = /[?&](v|_t)=/.test(url.search);   // 「有新版本，点一下更新」的跳转
     var key = isNav ? canonicalUrl(url) : req.url;
@@ -234,6 +270,12 @@ self.addEventListener('fetch', function (e) {
         var res = await fetchDoc(req, url);
         if (res && res.ok) {
             try { await cache.put(key, res.clone()); } catch (err) {}
+            // ★ 2026-12-14：顺手记下这一版是哪次构建 —— 判断缓存新旧的唯一依据（见 cachedBuildIsFresh）
+            try {
+                if (isNav && MIRROR_BUILD) {
+                    await cache.put(VER_TAG_URL, new Response(MIRROR_BUILD, { headers: { 'Content-Type': 'text/plain' } }));
+                }
+            } catch (err) {}
             notifyClients({ type: 'niko-sw-updated' });
         }
         return res;
@@ -245,18 +287,36 @@ self.addEventListener('fetch', function (e) {
         var cached = null;
         try { cached = await cache.match(key); } catch (err) {}
 
-        if (forceFresh || !cached) {
+        // ★ 2026-12-14：缓存不是本次部署 → 不能当「有效版本」直接喂给用户（否则永远旧版）
+        var cacheFresh = false;
+        if (cached && isNav) cacheFresh = await cachedBuildIsFresh(cache);
+
+        if (forceFresh || !cached || (isNav && !cacheFresh)) {
             try {
-                return await withGuard(await net);
+                // 走网络；45 秒还没下来就拿旧缓存顶着 —— 慢一点也不能白屏，但也绝不只给旧版
+                return await withGuard(await withTimeout(net, 45000));
             } catch (err) {
                 var fb = cached;
                 if (!fb) { try { fb = await cache.match(new URL('app.html', url).href); } catch (e2) {} }
                 if (!fb) { try { fb = await cache.match(url.origin + '/app.html'); } catch (e3) {} }
-                return fb ? await withGuard(fb) : Response.error();
+                if (fb) return await withGuard(fb);
+                // 彻底没有可用内容（首次访问 + 网络极慢）：给一页会自己重试的提示，别丢 Response.error()
+                return new Response('<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">'
+                    + '<meta name="viewport" content="width=device-width,initial-scale=1">'
+                    + '<meta http-equiv="refresh" content="6">'
+                    + '<title>NIKO 正在加载</title></head>'
+                    + '<body style="margin:0;height:100vh;display:flex;align-items:center;justify-content:center;'
+                    + 'font:14px/1.7 -apple-system,BlinkMacSystemFont,\'PingFang SC\',sans-serif;background:#14161b;color:#c9ccd4;">'
+                    + '<div style="text-align:center;padding:24px;">'
+                    + '<div style="font-size:22px;margin-bottom:10px;">⏳</div>'
+                    + '<div>正在下载 NIKO（网络有点慢）</div>'
+                    + '<div style="font-size:12px;color:#7d8290;margin-top:8px;">6 秒后自动重试 · 数据都在本机，不会丢</div>'
+                    + '</div></body></html>',
+                    { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
             }
         }
 
-        // 有缓存：立刻给（秒开）。后台更新已挂 waitUntil，会自己跑完并通知页面
+        // 缓存就是本次部署：立刻给（秒开）。后台更新已挂 waitUntil，会自己跑完并 notify
         return await withGuard(cached);
     })());
 });
