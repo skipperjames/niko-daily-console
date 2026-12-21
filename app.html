@@ -6480,6 +6480,24 @@ body.dark-mode .wal-set-row input{background:#14141c}
         .event-item.overdue-event {
             box-shadow: inset 0 0 0 1px rgba(239,68,68,.5), inset 0 0 10px rgba(251,146,60,.12), 0 0 7px rgba(251,146,60,.22) !important;
         }
+        /* 延期且在做中（2026-12-21 方案3「浮起暖框」）：取消灰烬化 + 暖橙描边 + 深投影 → 把还在做的单从灰堆里拎到上层 */
+        .event-item.overdue-event.overdue-active,
+        .gantt-bar.overdue-active,
+        .day-task-item.overdue-event.overdue-active {
+            filter: none !important;
+            background-image: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.02)) !important;
+            box-shadow: inset 0 0 0 1.3px rgba(251,146,60,.94), inset 0 0 12px rgba(251,146,60,.14), 0 4px 10px rgba(0,0,0,.58), 0 0 9px rgba(251,146,60,.30) !important;
+            z-index: 1;
+        }
+        .event-item.overdue-event.overdue-active .event-text,
+        .day-task-item.overdue-event.overdue-active .task-title {
+            color: #1f2937 !important;
+            text-shadow: none !important;
+        }
+        body.dark-mode .event-item.overdue-event.overdue-active .event-text,
+        body.dark-mode .day-task-item.overdue-event.overdue-active .task-title {
+            color: #f1f5f9 !important;
+        }
         /* 灰烬烟丝：完成过期任务的一瞬间，烟丝上升消散（纯视觉层，不挡触控） */
         .niko-ash-wisp {
             position:fixed; width:7px; height:9px; border-radius:50%;
@@ -6551,6 +6569,11 @@ body.dark-mode .wal-set-row input{background:#14141c}
         .status-mark .rv-hot, .task-status-mark .rv-hot { stroke: #fca5a5; animation-duration: 0.8s; }
         .rv-bub2, .rv-bub3 { fill: #fecaca; animation-duration: 1.1s; }
         .rv-bub3 { animation-delay: 0.45s; }
+        /* 延期双芯（2026-12-21）：红壳(.rv-o)=已延期；芯=真实状态（.rv-sw.rv-cold 蓝漩涡=在做 / .rv-pool 琥珀沉底=未开工） */
+        .rv-sw.rv-cold { stroke: #60a5fa; stroke-width: 1.35; }
+        .rv-bub.rv-cold { fill: #93c5fd; }
+        .rv-pool { fill: #fbbf24; }
+        body.dark-mode .rv-sw.rv-cold, body.dark-mode .task-status-mark .rv-sw.rv-cold { stroke: #60a5fa; }
         @keyframes rvSpin { to { transform: rotate(360deg); } }
         @keyframes rvBub { 0% { transform: translateY(0); opacity: 0.95; } 75% { opacity: 0.45; } 100% { transform: translateY(-2.6px); opacity: 0; } }
         .status-mark.todo svg { filter: drop-shadow(0 0 3px rgba(245,158,11,.55)); }
@@ -16134,7 +16157,6 @@ body.dark-mode .lbak-err { color: #fca5a5; }
                     </div>
                     <div class="dm-sync-ch" id="dmSyncCh"></div>
                     <div class="dm-sync-act">
-                        <button class="dm-sync-btn" onclick="nikoSyncDoctor()" title="手机同步不了时点这里，会生成一段可直接复制发出来的诊断">🩺 自检</button>
                         <button class="dm-sync-btn" onclick="dmOpenHist()">📜 云端历史</button>
                         <button class="dm-sync-btn primary" onclick="NikoSync.doSync()">⚡ 立即同步</button>
                     </div>
@@ -16730,9 +16752,7 @@ body.dark-mode .lbak-err { color: #fca5a5; }
         }
 
         // ========== 状态 & 配置 ==========
-        // 单日显示条数：默认 8 条（2026-12-10 老板定）；手动调整后按本机记住，刷新不回退。
-        // ⚠️ 声明必须放在这里：计划看板.html 里那份同名声明位于 @@SECTION:js@@ 之外，
-        //    合并时不会被注入（产物里只有这一处），所以真正生效的永远是总框架这份。
+        // 单日显示条数：默认 8 条（2026-12-10 老板定）；手动调整后按本机记住，刷新不回退
         const _NP_MAX_PER_DAY = parseInt(safeStorage.get('niko_max_events_per_day', 8), 10);
         let MAX_EVENTS_PER_DAY = (_NP_MAX_PER_DAY >= 1 && _NP_MAX_PER_DAY <= 20) ? _NP_MAX_PER_DAY : 8;
 
@@ -19210,10 +19230,6 @@ html[data-theme] .day-count { background: var(--card-bg-2, var(--card-bg)); colo
             const isRepeat = ev.repeat || ev.repeatInstance;
             const todayStr = formatDate(new Date());
             const dateLabel = isDateInRange(todayStr, ev.startDate, ev.endDate) ? '今天' : isDateInRange(formatDate(addDays(new Date(),1)), ev.startDate, ev.endDate) ? '明天' : '';
-            // 2026-12-13：标题/描述统一转义后再拼 HTML —— 标题里带 < > & 或粘贴进来的富文本
-            // 会把这个卡片结构撕开（verify_merge 的「事件标题转义」门禁一直是红的，就是因为它没落地）
-            const safeTitle = escapeHtml(ev.title || '');
-            const safeDesc = ev.desc ? escapeHtml(ev.desc) : '';
             card.innerHTML += `
                 <div class="task-meta">
                     <span class="track-tag">${trackNames[ev.track] || ev.track}</span>
@@ -19223,8 +19239,8 @@ html[data-theme] .day-count { background: var(--card-bg-2, var(--card-bg)); colo
                     ${dateLabel ? `<span>${dateLabel}</span>` : ''}
                     ${ev.startTime ? `<span>${ev.startTime}</span>` : ''}
                 </div>
-                <div class="task-title">${safeTitle}</div>
-                ${safeDesc ? `<div class="task-desc">${safeDesc}</div>` : ''}
+                <div class="task-title">${ev.title}</div>
+                ${ev.desc ? `<div class="task-desc">${ev.desc}</div>` : ''}
                 <div class="task-actions">
                     <button class="action-btn ${isDone ? 'checked' : ''}" onclick="toggleComplete('${ev.id}', event)">✓</button>
                     <button class="action-btn primary" onclick="openEventModal('${ev.id}'); event.stopPropagation();">↗</button>
@@ -23983,7 +23999,7 @@ if (document.readyState === 'loading') {
                     const item = document.createElement('div');
                     const isRepeatEvent = ev.repeat || ev.repeatInstance;
                     const isOverdue = isEventOverdue(ev);
-                    item.className = `event-item type-${ev.type} status-${ev.status}${ev.status === 'done' ? ' completed' : ''}${ev.startDate !== ev.endDate ? ' long-task is-ghost' : ''}${isRepeatEvent ? ' repeat-event' : ''}${isOverdue ? ' overdue-event' : ''}`;
+                    item.className = `event-item type-${ev.type} status-${ev.status}${ev.status === 'done' ? ' completed' : ''}${ev.startDate !== ev.endDate ? ' long-task is-ghost' : ''}${isRepeatEvent ? ' repeat-event' : ''}${isOverdue ? ' overdue-event' : ''}${isOverdue && ev.status === 'in-progress' ? ' overdue-active' : ''}`;
                     item.draggable = true;
                     item.dataset.eventId = ev.id;
                     // C/D 标记（2026-11-23）：data-cd 只用于样式，不参与任何状态
@@ -23996,9 +24012,12 @@ if (document.readyState === 'loading') {
                     item.style.setProperty('background-color', hexToRgba(project.color, 0.22), 'important');
                     item.style.setProperty('border-left', '6px solid ' + project.color, 'important');
                     const displayStatus = isOverdue ? 'overdue' : ev.status;
+                    // 2026-12-21 延期双芯：延期卡按原状态分两枚（在做=红壳蓝漩涡 / 未开工=红壳琥珀沉底）
+                    const markStatus = isOverdue ? (ev.status === 'in-progress' ? 'overdue-doing' : 'overdue-todo') : ev.status;
+                    const statusLabel = isOverdue ? (ev.status === 'in-progress' ? '已延期 · 在做中' : '已延期 · 未开工') : (statusNames[ev.status] || ev.status);
                     const projFlag = getProjectFlag(project);
                     // 2026-09-07：旗帜前置代替手打地区前缀；悬停标题给全名
-                    item.title = `${projFlag ? projFlag + ' ' : ''}${project.name} · ${ev.title || ''} · ${statusNames[displayStatus] || displayStatus}${ev.status === 'done' && ev.doneDate ? ' · 完成于 ' + ev.doneDate : ''}`;
+                    item.title = `${projFlag ? projFlag + ' ' : ''}${project.name} · ${ev.title || ''} · ${statusLabel}${ev.status === 'done' && ev.doneDate ? ' · 完成于 ' + ev.doneDate : ''}`;
                     const repeatIcon = isRepeatEvent ? '🔄 ' : '';
                     const timePrefix = (planTimeShow && ev.startTime) ? ev.startTime + ' ' : '';
                     const safeTitle = escapeHtml(stripCD(ev.title || ''));
@@ -24011,9 +24030,11 @@ if (document.readyState === 'loading') {
 'todo':        '<svg viewBox="0 0 12 12"><path class="rv-t" d="M4.6 1.4h2.8v2.4a4 4 0 1 1-2.8 0Z"/><ellipse class="rv-pow" cx="6" cy="8.6" rx="2.4" ry="1"/></svg>',
 'in-progress': '<svg viewBox="0 0 12 12"><path class="rv-v" d="M4.6 1.4h2.8v2.4a4 4 0 1 1-2.8 0Z"/><circle class="rv-sw" cx="6" cy="7.3" r="2.1"/><circle class="rv-bub" cx="6" cy="9.1" r=".8"/></svg>',
 'done':        '<svg viewBox="0 0 12 12"><path class="rv-d" d="M4.6 1.4h2.8v2.4a4 4 0 1 1-2.8 0Z"/><polygon class="rv-x" points="6,5.2 8.1,7.3 6,9.6 3.9,7.3"/></svg>',
-'overdue':     '<svg viewBox="0 0 12 12"><path class="rv-o" d="M4.6 1.4h2.8v2.4a4 4 0 1 1-2.8 0Z"/><circle class="rv-sw rv-hot" cx="6" cy="7.3" r="2.1"/><circle class="rv-bub rv-bub2" cx="5" cy="9.1" r=".7"/><circle class="rv-bub rv-bub3" cx="7" cy="9.3" r=".6"/></svg>'
+'overdue':     '<svg viewBox="0 0 12 12"><path class="rv-o" d="M4.6 1.4h2.8v2.4a4 4 0 1 1-2.8 0Z"/><circle class="rv-sw rv-hot" cx="6" cy="7.3" r="2.1"/><circle class="rv-bub rv-bub2" cx="5" cy="9.1" r=".7"/><circle class="rv-bub rv-bub3" cx="7" cy="9.3" r=".6"/></svg>',
+'overdue-doing': '<svg viewBox="0 0 12 12"><path class="rv-o" d="M4.6 1.4h2.8v2.4a4 4 0 1 1-2.8 0Z"/><circle class="rv-sw rv-cold" cx="6" cy="7.4" r="2.05"/><circle class="rv-bub rv-cold" cx="6" cy="9.15" r=".8"/></svg>',
+'overdue-todo':  '<svg viewBox="0 0 12 12"><path class="rv-o" d="M4.6 1.4h2.8v2.4a4 4 0 1 1-2.8 0Z"/><ellipse class="rv-pool" cx="6" cy="8.75" rx="1.75" ry=".95"/></svg>'
                     };
-                    const statusMarkHtml = `<span class="status-mark ${displayStatus}" title="${isOverdue ? '已延期 · 点击切换状态' : (statusNames[ev.status] || ev.status) + ' · 点击切换状态'}" onclick="cycleEventStatus('${ev.id}', event)">${STATUS_MARK_SVG[displayStatus] || ''}</span>`;
+                    const statusMarkHtml = `<span class="status-mark ${displayStatus}" title="${statusLabel} · 点击切换状态" onclick="cycleEventStatus('${ev.id}', event)">${STATUS_MARK_SVG[markStatus] || ''}</span>`;
                     const copyActionHtml = `<span class="event-action copy-action" title="复制任务" onclick="duplicateEvent('${ev.id}', event)">⧉</span>`;
                     // 2026-09-07：去掉第二个 ✓（stamp-mark），完成信息移入悬停 title，只留前面的勾选框
                     const flagHtml = projFlag ? `<span class="ev-flag">${nikoFlagImg(projFlag)}</span>` : '';
@@ -24109,7 +24130,10 @@ if (document.readyState === 'loading') {
                 'todo':        '<svg viewBox="0 0 12 12"><path class="rv-t" d="M4.6 1.4h2.8v2.4a4 4 0 1 1-2.8 0Z"/><ellipse class="rv-pow" cx="6" cy="8.6" rx="2.4" ry="1"/></svg>',
                 'in-progress': '<svg viewBox="0 0 12 12"><path class="rv-v" d="M4.6 1.4h2.8v2.4a4 4 0 1 1-2.8 0Z"/><circle class="rv-sw" cx="6" cy="7.3" r="2.1"/><circle class="rv-bub" cx="6" cy="9.1" r=".8"/></svg>',
                 'done':        '<svg viewBox="0 0 12 12"><path class="rv-d" d="M4.6 1.4h2.8v2.4a4 4 0 1 1-2.8 0Z"/><polygon class="rv-x" points="6,5.2 8.1,7.3 6,9.6 3.9,7.3"/></svg>',
-                'overdue':     '<svg viewBox="0 0 12 12"><path class="rv-o" d="M4.6 1.4h2.8v2.4a4 4 0 1 1-2.8 0Z"/><circle class="rv-sw rv-hot" cx="6" cy="7.3" r="2.1"/><circle class="rv-bub rv-bub2" cx="5" cy="9.1" r=".7"/><circle class="rv-bub rv-bub3" cx="7" cy="9.3" r=".6"/></svg>'
+                'overdue':     '<svg viewBox="0 0 12 12"><path class="rv-o" d="M4.6 1.4h2.8v2.4a4 4 0 1 1-2.8 0Z"/><circle class="rv-sw rv-hot" cx="6" cy="7.3" r="2.1"/><circle class="rv-bub rv-bub2" cx="5" cy="9.1" r=".7"/><circle class="rv-bub rv-bub3" cx="7" cy="9.3" r=".6"/></svg>',
+                // 2026-12-21 延期双芯（与 event-item 的 STATUS_MARK_SVG 同步）
+                'overdue-doing': '<svg viewBox="0 0 12 12"><path class="rv-o" d="M4.6 1.4h2.8v2.4a4 4 0 1 1-2.8 0Z"/><circle class="rv-sw rv-cold" cx="6" cy="7.4" r="2.05"/><circle class="rv-bub rv-cold" cx="6" cy="9.15" r=".8"/></svg>',
+                'overdue-todo':  '<svg viewBox="0 0 12 12"><path class="rv-o" d="M4.6 1.4h2.8v2.4a4 4 0 1 1-2.8 0Z"/><ellipse class="rv-pool" cx="6" cy="8.75" rx="1.75" ry=".95"/></svg>'
             };
             for (let i = 0; i < daysToShow; i++) {
                 const startStr = formatDate(addDays(currentWeekStart, i));
@@ -24141,11 +24165,13 @@ if (document.readyState === 'loading') {
                     const project = getProject(ev.projectId);
                     const isOverdue = isEventOverdue(ev);
                     const displayStatus = isOverdue ? 'overdue' : ev.status;
+                    const markStatus = isOverdue ? (ev.status === 'in-progress' ? 'overdue-doing' : 'overdue-todo') : ev.status;
+                    const statusLabel = isOverdue ? (ev.status === 'in-progress' ? '已延期 · 在做中' : '已延期 · 未开工') : (statusNames[ev.status] || ev.status);
                     const isDone = ev.status === 'done';
                     // 视觉与短任务同源：项目色 0.22 透明底 + 项目色 6px 左色条 + 22px 高度，与 event-item 一致
                     const bar = document.createElement('div');
                     // 2026-09-09：挂与 chip 同款状态类——勾选框按状态上色（todo 橙框/进行中蓝框/完成绿勾）完全复用 event-item 的规则
-                    bar.className = 'gantt-bar status-' + ev.status + (isDone ? ' completed' : '');
+                    bar.className = 'gantt-bar status-' + ev.status + (isDone ? ' completed' : '') + (isOverdue && ev.status === 'in-progress' ? ' overdue-active' : '');
                     // C/D 标记（2026-11-26 铁律：跨天路径与 event-item 同步挂 data-cd → 「有胶囊才预留 72px」两路都生效）
                     const cdKind = cdAttr(ev);
                     if (cdKind) bar.dataset.cd = cdKind;
@@ -24162,10 +24188,10 @@ if (document.readyState === 'loading') {
                     bar.style.borderLeft = '6px solid ' + project.color;
                     // 文字颜色按项目色亮度自动取深/浅
                     const gFlag = getProjectFlag(project);
-                    bar.title = `${gFlag ? gFlag + ' ' : ''}${project.name} · ${ev.title || ''} · ${statusNames[displayStatus] || displayStatus}`;
+                    bar.title = `${gFlag ? gFlag + ' ' : ''}${project.name} · ${ev.title || ''} · ${statusLabel}`;
                     const safeTitle = escapeHtml(stripCD(ev.title || ''));
                     const repeatIcon = (ev.repeat || ev.repeatInstance) ? '🔄 ' : '';
-                    const statusMarkHtml = `<span class="status-mark ${displayStatus}" title="${isOverdue ? '已延期 · 点击切换状态' : (statusNames[ev.status] || ev.status) + ' · 点击切换状态'}" onclick="cycleEventStatus('${ev.id}', event)">${GANTT_MARK_SVG[displayStatus] || ''}</span>`;
+                    const statusMarkHtml = `<span class="status-mark ${displayStatus}" title="${statusLabel} · 点击切换状态" onclick="cycleEventStatus('${ev.id}', event)">${GANTT_MARK_SVG[markStatus] || ''}</span>`;
                     // 勾选小方块 + 标题 + 右上角状态图标；点击 ✓ 触发完成；状态图标点击循环切换；其余区域点击穿透到 ghost 占位打开编辑
                     const checkHtml = `<span class="event-checkbox" onclick="toggleComplete('${ev.id}', event)">✓</span>`;
                     // v2.10 跨天进度底条：亮度随已进行天数推进，像技能冷却条一样讲述"走到哪了"
@@ -24297,18 +24323,21 @@ function renderDayDetail() {
                 const item = document.createElement('div');
                 const inBatch = typeof batchMode !== 'undefined' && batchMode;
                 const sel = inBatch && batchSel.has(ev.id);
-                item.className = 'day-task-item status-' + ev.status + (isDone ? ' completed' : '') + (isOverdue ? ' overdue-event' : '') + (inBatch ? ' batch-mode' : '') + (sel ? ' batch-selected' : '');
+                item.className = 'day-task-item status-' + ev.status + (isDone ? ' completed' : '') + (isOverdue ? ' overdue-event' : '') + (isOverdue && ev.status === 'in-progress' ? ' overdue-active' : '') + (inBatch ? ' batch-mode' : '') + (sel ? ' batch-selected' : '');
                 item.style.setProperty('background-color', hexToRgba(project.color, 0.18), 'important');
                 item.style.setProperty('border-left', '4px solid ' + project.color, 'important');
                 const displayStatus = isOverdue ? 'overdue' : ev.status;
+                const markStatus = isOverdue ? (ev.status === 'in-progress' ? 'overdue-doing' : 'overdue-todo') : ev.status;
                 // v3 状态图标：右上角 14px SVG（与日历格统一）
                 const STATUS_MARK_SVG_LG = {
 'todo':        { svg: '<svg viewBox="0 0 14 14"><path class="rv-t" d="M5.4 1.6h3.2v2.8a4.7 4.7 0 1 1-3.2 0Z"/><ellipse class="rv-pow" cx="7" cy="10" rx="2.9" ry="1.2"/></svg>', label: '待办' },
 'in-progress': { svg: '<svg viewBox="0 0 14 14"><path class="rv-v" d="M5.4 1.6h3.2v2.8a4.7 4.7 0 1 1-3.2 0Z"/><circle class="rv-sw" cx="7" cy="8.5" r="2.5"/><circle class="rv-bub" cx="7" cy="10.6" r=".9"/></svg>', label: '进行中' },
 'done':        { svg: '<svg viewBox="0 0 14 14"><path class="rv-d" d="M5.4 1.6h3.2v2.8a4.7 4.7 0 1 1-3.2 0Z"/><polygon class="rv-x" points="7,6 9.5,8.5 7,11.2 4.5,8.5"/></svg>', label: '已完成' },
-'overdue':     { svg: '<svg viewBox="0 0 14 14"><path class="rv-o" d="M5.4 1.6h3.2v2.8a4.7 4.7 0 1 1-3.2 0Z"/><circle class="rv-sw rv-hot" cx="7" cy="8.5" r="2.5"/><circle class="rv-bub rv-bub2" cx="5.8" cy="10.6" r=".8"/><circle class="rv-bub rv-bub3" cx="8.2" cy="10.8" r=".7"/></svg>', label: '已延期' }
+'overdue':     { svg: '<svg viewBox="0 0 14 14"><path class="rv-o" d="M5.4 1.6h3.2v2.8a4.7 4.7 0 1 1-3.2 0Z"/><circle class="rv-sw rv-hot" cx="7" cy="8.5" r="2.5"/><circle class="rv-bub rv-bub2" cx="5.8" cy="10.6" r=".8"/><circle class="rv-bub rv-bub3" cx="8.2" cy="10.8" r=".7"/></svg>', label: '已延期' },
+'overdue-doing': { svg: '<svg viewBox="0 0 14 14"><path class="rv-o" d="M5.4 1.6h3.2v2.8a4.7 4.7 0 1 1-3.2 0Z"/><circle class="rv-sw rv-cold" cx="7" cy="8.7" r="2.4"/><circle class="rv-bub rv-cold" cx="7" cy="10.7" r=".9"/></svg>', label: '已延期 · 在做中' },
+'overdue-todo':  { svg: '<svg viewBox="0 0 14 14"><path class="rv-o" d="M5.4 1.6h3.2v2.8a4.7 4.7 0 1 1-3.2 0Z"/><ellipse class="rv-pool" cx="7" cy="10.2" rx="2.05" ry="1.1"/></svg>', label: '已延期 · 未开工' }
                 };
-                const markData = STATUS_MARK_SVG_LG[displayStatus] || STATUS_MARK_SVG_LG['todo'];
+                const markData = STATUS_MARK_SVG_LG[markStatus] || STATUS_MARK_SVG_LG['todo'];
                 const statusMarkHtml = `<span class="task-status-mark ${displayStatus}" title="${escapeHtml(markData.label)}">${markData.svg}</span>`;
                 item.innerHTML = `${inBatch ? `<div class="batch-check${sel ? ' on' : ''}"></div>` : ''}<div class="task-check ${isDone ? 'checked' : ''}" onclick="toggleComplete('${ev.id}', event)">✓</div>
                     <div class="task-content">
@@ -37359,45 +37388,15 @@ function renderDayDetail() {
             // 这里按团队看板 team.js（uep-squad-board 仓）已验证的既有做法补 raw 兜底：
             // 有 sha 说明文件一定存在，改用 raw media type 把原文取回来。
             if (!data.content && data.sha) {
-                /* ★ 2026-12-13 手机同步根治：大文件读取改「raw → blobs API」双通道。
-                   现场：数据涨到 120 万字符（sync_data.json > 1MB）之后，手机端一直「登录了但同步不了」。
-                   桌面端看不出来是因为它还有坚果云通道兜着，手机上只有 GitHub 一条路。
-                   这条路上有两道坎：
-                     ① Contents API 对 >1MB 文件返回 encoding:"none"、content:"" —— 已由 raw 兜底处理；
-                     ② raw media type 在部分浏览器 / 企业代理 / 移动网络下会被改写或跳 302 到
-                        raw.githubusercontent.com —— 那个域名**不认 Authorization**，私有仓直接 404，
-                        于是「文件明明在，就是读不到」，而 readRemoteGh 只会抛错、手机端每轮都失败。
-                   口径：raw 拿回来的东西只要不是「明确带 keys 的合法 JSON」，就再走一次 Git Blobs API
-                        （GET /git/blobs/{sha}，无重定向、无 1MB 限制、Authorization 全程有效），
-                        这条路是 GitHub 官方给大文件的通道，实测最稳。
-                   另外把云端文件真实字节数写进报错 —— 下次一眼就能看出是不是撞了 1MB 线。 */
-                const sizeTip = (typeof data.size === 'number' ? data.size + ' 字节' : '大小未知');
-                let rawText = null;
-                let rawErr = '';
-                try {
-                    const raw = await fetch(url, {
-                        cache: 'no-store',
-                        headers: {
-                            'Authorization': `Bearer ${state.ghToken}`,
-                            'Accept': 'application/vnd.github.raw'
-                        }
-                    });
-                    if (raw.ok) rawText = await raw.text();
-                    else rawErr = 'raw ' + raw.status;
-                } catch (e) { rawErr = 'raw 异常：' + e.message; }
-                const looksLikeMeta = rawText !== null && /^\s*[\{\[]/.test(rawText) && !/"keys"\s*:/.test(rawText);
-                if (rawText === null || !String(rawText).trim() || looksLikeMeta) {
-                    addLog('云端文件 ' + sizeTip + '（>1MB 走了大文件通道）' + (rawErr ? ' · ' + rawErr : '') + ' → 改用 blobs API 重取', 'warn');
-                    const blob = await fetch(`${GH_API}/repos/${state.ghOwner}/${state.ghRepo}/git/blobs/${data.sha}`, {
-                        cache: 'no-store',
-                        headers: {
-                            'Authorization': `Bearer ${state.ghToken}`,
-                            'Accept': 'application/vnd.github.raw'
-                        }
-                    });
-                    if (!blob.ok) throw new Error(`GitHub blobs ${blob.status}：云端文件 ${sizeTip} 读不回来（${rawErr || 'raw 空'}）`);
-                    rawText = await blob.text();
-                }
+                const raw = await fetch(url, {
+                    cache: 'no-store',
+                    headers: {
+                        'Authorization': `Bearer ${state.ghToken}`,
+                        'Accept': 'application/vnd.github.raw'
+                    }
+                });
+                if (!raw.ok) throw new Error(`GitHub raw ${raw.status}`);
+                const rawText = await raw.text();
                 return parseRemotePayload(rawText);
             }
             const content = b64ToUtf8(data.content);
@@ -37615,8 +37614,6 @@ function renderDayDetail() {
             state.ghConnected = true;
             state.ghConnecting = false;
             state.ghBackOffUntil = 0;
-            ghRetryCount = 0;                                            // 连上就清零退避计数
-            if (ghRetryTimer) { clearTimeout(ghRetryTimer); ghRetryTimer = null; }
             saveSettings();
             const remote = await readRemoteGh();
             addLog(remote ? '✅ 已连接 GitHub 云端文件' : '✅ 已连接 GitHub（首次同步将全量上传）', 'ok');
@@ -37630,48 +37627,10 @@ function renderDayDetail() {
         } catch (e) {
             state.ghConnected = false;
             state.ghConnecting = false;
-            const msg = String((e && e.message) || e);
-            /* ★ 2026-12-14：区分「网络不通」和「凭证不对」。
-               现场（老板截图）：19:36 一次 `Failed to fetch`，20:11 仍是「未连接任何同步通道，跳过同步」——
-               因为 startPolling 只在 ghConnected 时起定时器，一次网络抖动之后**再也没人试过**，
-               表现就是「电脑端又开始同步不了了」，只能手动点连接。
-               口径：网络类失败按退避自动重连（不用管）；凭证类失败（401/404）不重试 ——
-               那必须由用户去换 Token，重试只是刷日志。 */
-            const netish = /Failed to fetch|NetworkError|Load failed|network|timed out|aborted|ERR_/i.test(msg);
-            if (netish) {
-                addLog('GitHub 连接失败：到 api.github.com 的网络不通（' + msg + '）。'
-                    + '常见原因：代理 / VPN 断了、公司防火墙、浏览器离线。网络恢复后会自动重连，不用手动点。', 'err');
-                scheduleGhRetry();
-            } else {
-                addLog('GitHub 连接失败：' + msg, 'err');
-            }
+            addLog('GitHub 连接失败：' + e.message, 'err');
             renderUI();
             renderGhUI();
         }
-    }
-
-    /* ★ 2026-12-14 GitHub 自动重连（网络类失败专用）
-       退避 10s → 20s → 40s → 80s → 160s → 300s…，最多 8 次（约 20 分钟）。
-       成功一次就清零；凭证类失败不进这里（见 ghConnect 的 catch）。 */
-    let ghRetryTimer = null;
-    let ghRetryCount = 0;
-    const GH_RETRY_MAX = 8;
-    function scheduleGhRetry() {
-        if (ghRetryTimer) return;
-        if (!state.ghOwner || !state.ghRepo || !state.ghToken) return;   // 没配置就别重试
-        if (ghRetryCount >= GH_RETRY_MAX) {
-            addLog('GitHub 自动重连已暂停（连续 ' + GH_RETRY_MAX + ' 次失败）。网络恢复后点「⚡ 立即同步」会再试', 'warn');
-            return;
-        }
-        const wait = Math.min(30000, 10000 * Math.pow(2, ghRetryCount));
-        ghRetryCount++;
-        addLog('将在 ' + Math.round(wait / 1000) + ' 秒后自动重连 GitHub（第 ' + ghRetryCount + '/' + GH_RETRY_MAX + ' 次）', 'info');
-        ghRetryTimer = setTimeout(function () {
-            ghRetryTimer = null;
-            if (state.ghConnected || state.ghConnecting) return;
-            if (document.hidden) { scheduleGhRetry(); return; }   // 页面在后台就先不折腾，等回前台
-            ghConnect();
-        }, wait);
     }
 
     function ghDisconnect() {
@@ -38163,15 +38122,6 @@ function renderDayDetail() {
         }
 
         // 拉取：云端 → 本地（云端写成功后才应用）
-        /* ★ 2026-12-13 手机端「同步不了」根治（写保护）
-           现场：手机浏览器存储上限远比桌面小（iOS Safari 单站点约 5MB，按 UTF-16 算，
-                 120 万字符就等于 2.4MB，还没算便签备份和多余的历史版本）。
-           旧代码这里是一句裸的 localStorage.setItem —— 只要某个键写不进（QuotaExceededError），
-           整个拉取循环当场抛错崩掉：前面的键写进去了、后面的没写，云端却已经更新过，
-           于是这台设备永远卡在「半同步」，每轮都失败，表现就是「连上了但数据一直不动」。
-           口径：单键写失败只跳过这个键并记账，不许拖垮整轮；写失败的键**不写进快照**
-                 （否则下轮会以为本地已是云端值，再也不重试）；结束时明确告诉用户是空间满了。 */
-        const quotaFailed = [];
         for (const k of pullKeys) {
             if (pullSkip.has(k)) continue;
             if (remoteKeys[k]) {
@@ -38180,24 +38130,11 @@ function renderDayDetail() {
                     addLog(`跳过拉取 ${k}（云端这份是空壳，保留本地）`, 'warn');
                     continue;
                 }
-                try {
-                    localStorage.setItem(k, remoteKeys[k].value);
-                } catch (e) {
-                    quotaFailed.push(k);
-                    addLog(`⚠️ 拉取 ${k} 写不进本机（${(e && e.name) || 'Error'}）—— 这台设备存储满了，本轮跳过该键`, 'err');
-                    continue;
-                }
+                localStorage.setItem(k, remoteKeys[k].value);
                 snapshotNow[k] = remoteKeys[k].value;
                 pulled++;
                 addLog(`拉取 ${k}`, 'ok');
             }
-        }
-        if (quotaFailed.length) {
-            addLog('🛑 本机存储不足：' + quotaFailed.length + ' 个键没拉下来（' + quotaFailed.slice(0, 5).join('、')
-                + (quotaFailed.length > 5 ? ' …' : '') + '）。去「数据管理 → 本机存储」清一下旧数据再同步', 'err');
-            try {
-                if (typeof showToast === 'function') showToast('⚠️ 本机存储不足，' + quotaFailed.length + ' 项没同步下来');
-            } catch (e) {}
         }
         saveSnapshot(snapshotNow, channel);
 
@@ -38461,17 +38398,9 @@ function renderDayDetail() {
         if (state.ghPollTimer) { clearInterval(state.ghPollTimer); state.ghPollTimer = null; }
     }
     function onVisibility() {
-        if (document.hidden || state.syncing) return;
-        if (activeChannels().length > 0) {
+        if (!document.hidden && !state.syncing && activeChannels().length > 0) {
             addLog('页面回到前台，立即同步', 'info');
             doSync();
-            return;
-        }
-        // ★ 2026-12-14：配置了 GitHub 但没连上（多半是刚才网络断了）→ 回前台补一次重连，
-        //   否则用户看到的就是「明明配过，却一直是未连接通道」。凭证坏了不会在这里重试。
-        if (!state.ghConnected && state.ghOwner && state.ghRepo && state.ghToken) {
-            addLog('页面回到前台，尝试重连 GitHub', 'info');
-            ghConnect();
         }
     }
 
@@ -38915,151 +38844,6 @@ function renderDayDetail() {
         }
         return true;
     }
-
-    /* ===== 2026-12-13 同步自检（手机端排障专用）=====
-       老板反馈「手机登录后数据还是同步不了，说了几十次」。
-       这类问题的难点不是修，是**定位**：桌面端有坚果云兜底，看起来一切正常；
-       手机上只有 GitHub 一条路，任何一步断掉（token 没填 / 配额满了 / 大文件读不回 / 写被拒）
-       表现出来都长一个样 —— 「连上了，但数据不动」。日志在手机上还得滚半天。
-       所以这里给一份纯文本自检：把每个断点摊开，一条长按复制就能发过来定位。
-       只读不写（唯一例外是 1MB 试写，测完立刻删），不会污染任何数据。 */
-    function nikoSyncDoctor() {
-        const L = [];
-        const line = (s) => L.push(s);
-        const fmt = (n) => n >= 10000 ? (n / 10000).toFixed(1) + ' 万' : String(n);
-        const charCount = (obj) => {
-            let n = 0;
-            Object.keys(obj || {}).forEach(k => {
-                const v = obj[k];
-                n += k.length + String(v && typeof v === 'object' && 'value' in v ? v.value : (v == null ? '' : v)).length;
-            });
-            return n;
-        };
-        line('=== NIKO 同步自检 · ' + new Date().toLocaleString('zh-CN') + ' ===');
-        line('设备: ' + (navigator.platform || '?') + ' / 屏幕 ' + window.innerWidth + 'x' + window.innerHeight + ' / 倍率 ' + (window.devicePixelRatio || 1));
-        line('网络: ' + (navigator.onLine ? '在线' : '离线') + ((navigator.connection && navigator.connection.effectiveType) ? ' / ' + navigator.connection.effectiveType : ''));
-        line('');
-        line('--- ① 通道 ---');
-        const chs = activeChannels();
-        line('GitHub: ' + (state.ghConnected ? '✅ 已连接 ' : '❌ 未连接 ')
-            + (state.ghOwner && state.ghRepo ? (state.ghOwner + '/' + state.ghRepo) : '（仓库名没填）')
-            + ' · token ' + (state.ghToken ? ('已填，长度 ' + state.ghToken.length) : '❌ 没填'));
-        line('坚果云: ' + (state.connected ? ('✅ 已连接 ' + ((state.dirHandle && state.dirHandle.name) || ''))
-            : (typeof window.showDirectoryPicker === 'function' ? '未连接' : '此浏览器不支持（手机端正常，手机只能走 GitHub）')));
-        line('实际可用: ' + (chs.length ? chs.map(channelName).join(' + ') : '⚠️ 一个都没有 → 同步必然不动'));
-        line('');
-        line('--- ② 本机 ---');
-        const local = collectLocal();
-        const lk = Object.keys(local);
-        line('待同步键: ' + lk.length + ' 个 / 共 ' + fmt(charCount(local)) + ' 字符');
-        let deadCnt = 0;
-        try { deadCnt = purgedKeys().length; } catch (e) {}
-        if (deadCnt) line('墓碑（被清理拉黑的键）: ' + deadCnt + ' 个 —— 这些键两台设备都不会再同步');
-        try {
-            const probe = 'x'.repeat(1024 * 512);
-            const t0 = Date.now();
-            localStorage.setItem('__niko_probe__', probe);
-            localStorage.removeItem('__niko_probe__');
-            line('写入测试: ✅ 512KB 试写成功（' + (Date.now() - t0) + 'ms），还有余量');
-        } catch (e) {
-            line('写入测试: ❌ 写不进去 → ' + ((e && e.name) || '') + ' ' + ((e && e.message) || ''));
-            line('   ⇒ 这台设备浏览器存储已满：iOS Safari 单站点约 5MB 上限，超了就是「能连上、数据存不下」');
-        }
-        line('');
-        line('--- ③ 云端 ---');
-        if (!chs.length) line('（没有可用通道，跳过）');
-
-        // 日志先收一份：云端探测可能报新错，最后统一按时间顺序输出
-        const logTail = () => { try { return log.slice(-10); } catch (e) { return []; } };
-
-        const render = function () {
-            const old0 = document.getElementById('nikoDoctorBox');
-            if (old0) old0.remove();
-            const wrap0 = document.createElement('div');
-            wrap0.id = 'nikoDoctorBox';
-            wrap0.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:14px;';
-            const box0 = document.createElement('div');
-            box0.style.cssText = 'background:#1b1d23;color:#e6e6e6;border-radius:12px;max-width:660px;width:100%;max-height:82vh;display:flex;flex-direction:column;overflow:hidden;border:1px solid #3a3d46;box-shadow:0 20px 60px rgba(0,0,0,.5);';
-            const hd0 = document.createElement('div');
-            hd0.style.cssText = 'display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid #2c2f36;font-size:13px;font-weight:600;';
-            hd0.textContent = '🩺 同步自检';
-            const pre0 = document.createElement('pre');
-            pre0.textContent = L.join('\n');
-            pre0.style.cssText = 'margin:0;padding:12px 14px;overflow:auto;font-size:11.5px;line-height:1.65;white-space:pre-wrap;word-break:break-all;flex:1;-webkit-user-select:text;user-select:text;';
-            const ft0 = document.createElement('div');
-            ft0.style.cssText = 'display:flex;gap:8px;justify-content:flex-end;padding:10px 14px;border-top:1px solid #2c2f36;';
-            const copyBtn0 = document.createElement('button');
-            copyBtn0.textContent = '📋 复制全文';
-            copyBtn0.style.cssText = 'font-size:12px;padding:6px 12px;border-radius:8px;border:1px solid #4a4d57;background:#262932;color:#e6e6e6;cursor:pointer;';
-            copyBtn0.onclick = function () {
-                const txt = L.join('\n');
-                const done = () => { copyBtn0.textContent = '✅ 已复制'; setTimeout(() => { copyBtn0.textContent = '📋 复制全文'; }, 1500); };
-                try {
-                    if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(txt).then(done, done); }
-                    else { throw new Error('no clipboard'); }
-                } catch (e) {
-                    try {
-                        const ta = document.createElement('textarea');
-                        ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
-                        document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); done();
-                    } catch (e2) { alert('请长按下面的文字手动复制'); }
-                }
-            };
-            const closeBtn0 = document.createElement('button');
-            closeBtn0.textContent = '关闭';
-            closeBtn0.style.cssText = 'font-size:12px;padding:6px 12px;border-radius:8px;border:1px solid #4a4d57;background:#262932;color:#e6e6e6;cursor:pointer;';
-            closeBtn0.onclick = function () { wrap0.remove(); };
-            wrap0.onclick = function (e) { if (e.target === wrap0) wrap0.remove(); };
-            ft0.appendChild(copyBtn0); ft0.appendChild(closeBtn0);
-            box0.appendChild(hd0); box0.appendChild(pre0); box0.appendChild(ft0);
-            wrap0.appendChild(box0);
-            document.body.appendChild(wrap0);
-        };
-
-        // 真读一次云端（只读，不写），拿到「键数 / 体积 / 耗时 / 失败原文」
-        (async function probeCloud() {
-            try {
-                if (chs.length) {
-                    for (let i = 0; i < chs.length; i++) {
-                        const ch = chs[i];
-                        const t0 = Date.now();
-                        try {
-                            const r = await readRemote(ch);
-                            if (!r) {
-                                line(channelName(ch) + ': 云端没有文件（下一轮会按首次同步全量上传）');
-                            } else {
-                                const n = Object.keys(r.keys || {}).length;
-                                line(channelName(ch) + ': ✅ 读到了 · ' + n + ' 键 · ' + fmt(charCount(r.keys)) + ' 字符 · 用时 ' + (Date.now() - t0) + 'ms');
-                                // 合并预演：只算不写，直接告诉用户「缺多少 / 多多少」
-                                try {
-                                    const merged2 = computeMerge(local, loadSnapshot(ch), r.keys || {});
-                                    line('  → 预演：待推送 ' + merged2.push.length + ' · 待拉取 ' + merged2.pull.length
-                                        + ' · 冲突 ' + merged2.conflict.length + ' · 一致 ' + merged2.nothing.length);
-                                    if (merged2.push.length || merged2.pull.length) {
-                                        const preview = merged2.push.concat(merged2.pull).slice(0, 8)
-                                            .map(k => (typeof nikoKeyLabel === 'function' ? nikoKeyLabel(k) : k));
-                                        line('  → 不一致的键（前 8 个）: ' + preview.join(', '));
-                                    }
-                                } catch (e) { line('  → 合并预演失败: ' + e.message); }
-                            }
-                        } catch (e) {
-                            line(channelName(ch) + ': ❌ 读取失败 → ' + e.message);
-                        }
-                    }
-                }
-                line('');
-                line('--- ④ 最近 8 条同步日志 ---');
-                const tail = logTail().slice(-8);
-                if (!tail.length) line('（暂无）');
-                tail.forEach(x => line('[' + x.t + '][' + x.type + '] ' + x.msg));
-                line('');
-                line('—— 把这一整段复制发给 NIKO 就能定位 ——');
-            } finally {
-                render();
-            }
-        })();
-    }
-    window.nikoSyncDoctor = nikoSyncDoctor;
 
     window.nikoHistToggle = histToggle;
     window.nikoHistRestore = histRestore;
@@ -46579,8 +46363,7 @@ if(typeof window !== 'undefined'){
             'niko_habits': '习惯',
             'niko_habit_logs': '打卡记录',
             'niko_pomodoro_logs': '番茄记录',
-            // 2026-12-13：标签写清楚 —— 这不是"下线板块的残留"，是便签/日记/计划往这里沉淀的正文备份
-            'niko_knowledge': '知识库沉淀（便签·日记备份）',
+            'niko_knowledge': '知识库',
             'niko_team_base': '团队看板（基础）',
             'niko_team_data': '团队看板（数据）',
             'niko_memberships': '会员',
@@ -46613,27 +46396,11 @@ if(typeof window !== 'undefined'){
              · 点清理前先自动跑一次本机快照（lbakRunNow），留个后路
            ⚠️ 故意不收 niko_tw_v1 / niko_tw_pending：笔记长文（推文工坊的继任者）还在用这对键，删了丢稿子。 */
         const NIKO_DEAD_GROUPS = [
-            // ★ 2026-12-13 撤回：niko_knowledge 移出本清单 —— 它根本不是"残留"，是活着的沉淀库。
-            //   还有 9 个在跑的板块在写它：便签（3 处 · 每条新建便签往这里留一份正文，是便签被同步
-            //   误删后的唯一恢复源）、日记、计划看板、今日看板（习惯周期小结）、读书看板、笔记长文、
-            //   媒体热点，全部走 addToKnowledge / upsertKnowledge。
-            //   列进"已下线残留"的后果（用户反馈「这个清理旧版残留数据怎么一直都在」）：
-            //     点清理 → 便签保存一次又写回来 → 下次数面板又亮 → 永远清不掉；
-            //     更糟的是清理会把这些键记进云同步墓碑 niko_dead_purged，从此 collectLocal / computeMerge
-            //     全部跳过它们 —— 这个键在两台设备之间永久不同步，手机上永远缺这一块。
-            //   只留真正的死键：种子标记 / 引导标记，没有任何活代码会再写。
-            { board: '知识库',   keys: ['niko_kb_guide_dismissed', 'niko_kb_imported_refs', 'niko_knowledge_seeded'] },
+            { board: '知识库',   keys: ['niko_knowledge', 'niko_kb_guide_dismissed', 'niko_kb_imported_refs', 'niko_knowledge_seeded'] },
             { board: '团队看板', keys: ['niko_team_base', 'niko_team_data', 'niko_team_me', 'niko_team_roles', 'niko_team_token', 'niko_team_tone'] },
             { board: '育儿手册', keys: ['niko_parenting_advice', 'niko_parenting_checklist', 'niko_parenting_news', 'niko_parenting_principles', 'niko_parenting_seed_version', 'niko_parenting_updated_at'] },
             { board: '梗库',     keys: ['niko_memes', 'niko_memes_v2', 'niko_meme_recommend', 'niko_meme_taboos', 'niko_meme_updated_at', 'niko_meme_rec_updated_at', 'niko_meme_seed_version', 'niko_meme_sidebar_collapsed'] },
-            { board: '文案库',   keys: ['niko_copy_library', 'niko_copy_library_v2', 'niko_copy_recommend', 'niko_copy_rec_updated_at', 'niko_copy_seed_version', 'niko_copy_sidebar_collapsed'] },
-            // ★ 2026-12-13 新增：旧版「数据安全闸」的回收站。
-            //   那道闸（整块删数据时把原值存进回收站）的代码早就删了，键名 del_bin 也没有
-            //   niko_ / work_calendar_ 前缀 —— 所以它既不会被云同步收集，也没有任何活代码再写它，
-            //   是纯粹的历史垃圾。现场实测它一家占了 60.8 万字符（总量的整整一半），
-            //   把这个浏览器顶到了 23% 的用量上 —— 用户看到存储面板第一行就是它，会觉得"根本没清干净"。
-            //   列进清单后可以一键清掉（清理前照样先落一份本机快照）。
-            { board: '旧版回收站', keys: ['del_bin'] }
+            { board: '文案库',   keys: ['niko_copy_library', 'niko_copy_library_v2', 'niko_copy_recommend', 'niko_copy_rec_updated_at', 'niko_copy_seed_version', 'niko_copy_sidebar_collapsed'] }
         ];
 
         function nikoDeadScan() {
@@ -48645,7 +48412,7 @@ if(typeof window !== 'undefined'){
 
         // ===== 新版本检测（合并时自动注入版本号，发现新版右下角小绿点提示，点一下即更新） =====
         // 该版本号由 verify_merge.py 合并时自动替换注入，形如 202608200839（可数值比较）
-        window.NIKO_VERSION = "202612142018";
+        window.NIKO_VERSION = "202612210911";
         // 版本号 → 可读时间（如 202609081941 → 2026-09-08 19:41），用于同步区展示最新版本更新时间
         function nikoFmtBuildVer(v) {
             if (!v || !/^\d{12}$/.test(v)) return v || '—';
