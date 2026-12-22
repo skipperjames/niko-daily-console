@@ -4479,9 +4479,6 @@ body.dark-mode .wal-set-row input{background:#14141c}
         #planPage {
             padding: 16px 24px;
             gap: 12px;
-            /* 2026-12-22：日历权重最大 —— 底栏习惯条再高也只让整页往下延伸滚动，不挤日历 */
-            overflow-y: auto;
-            overflow-x: hidden;
         }
         .top-bar {
             display: flex;
@@ -4703,9 +4700,7 @@ body.dark-mode .wal-set-row input{background:#14141c}
                对内部 flex 算法而言是 indefinite，所以日历区从来没吃满，底部一直留一大片空白。
                改 grid 后「1fr」行能正确吃掉剩余高度（实测 scroll-pane 287 → 695px）。 */
             display: grid;
-            /* 2026-12-22：第一行（日历）保底 --pd-cal-min（JS 按视口算出的单行习惯条基线高度），
-               不再被下面变高的习惯条挤扁；第二行 auto = 习惯条自己长多高占多高 */
-            grid-template-rows: minmax(var(--pd-cal-min, 0px), 1fr) auto;
+            grid-template-rows: minmax(0, 1fr) auto;
             grid-template-columns: minmax(0, 1fr);
             grid-auto-rows: auto;
             overflow: hidden;
@@ -5336,7 +5331,10 @@ body.dark-mode .wal-set-row input{background:#14141c}
         body.dark-mode .rx-export-foot button { border-color: #383e52; background: #232a3d; color: #cfd5e4; }
 
         /* ===== 21c 底栏「每日习惯」：两行卡片（参考今日习惯卡片排版）===== */
-        .plan-habit-bar { border: 1px solid #e8e6e1; background: #faf9f7; border-radius: 12px; padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 8px; min-width: 0; box-sizing: border-box; }
+        /* 2026-12-22：固定占「一行卡片」的槽位（内容高 92 + 上下 padding 22 = 114px），
+           习惯再多也只在槽内纵向滚动，绝不长高去挤上面日历、也不让整页出现滚动 */
+        .plan-habit-bar { height: 114px; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; border: 1px solid #e8e6e1; background: #faf9f7; border-radius: 12px; padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 8px; min-width: 0; box-sizing: border-box; }
+        .plan-habit-bar .phb-head, .plan-habit-bar .phb-grid { flex-shrink: 0; }
         body.dark-mode .plan-habit-bar { background: #20202e; border-color: #333345; }
         .phb-head { display: flex; align-items: center; gap: 7px; min-width: 0; }
         .phb-title { font-size: 12.5px; font-weight: 800; color: #1f2937; }
@@ -14619,7 +14617,7 @@ body.dark-mode .lbak-err { color: #fca5a5; }
                     <input type="text" class="search-box" id="searchInput" placeholder="搜索任务..." oninput="render()">
                 </div>
             </div>
-            <div id="planContentArea" class="calendar-main" style="flex:1 0 auto;overflow:visible;display:flex;gap:12px;align-items:stretch;">
+            <div id="planContentArea" class="calendar-main" style="flex:1;overflow:hidden;display:flex;gap:12px;">
                 <div id="calendarWrapper" class="calendar-wrapper">
                     <div class="calendar-scroll-pane">
                         <div class="week-header" id="weekHeaderRow"></div>
@@ -25108,24 +25106,7 @@ function renderDayDetail() {
                     <span class="right"><span>共 ${actives.length} 个</span><button type="button" class="phb-link" onclick="if(typeof openHabits==='function') openHabits();">管理 / 补卡 →</button></span>
                 </div>
                 <div class="phb-grid">${cards}</div>`;
-            try { planSyncCalMin(); } catch (e) {}
         }
-        /* 2026-12-22：守住日历高度 —— 按视口算出「只有一行习惯卡片」时日历应有的保底高度，
-           写进 --pd-cal-min；习惯超过一行时习惯条自己往下长、整页（#planPage）滚动，日历不被回挤 */
-        function planSyncCalMin() {
-            const page = document.getElementById('planPage');
-            const area = document.getElementById('planContentArea');
-            if (!page || !area) return;
-            try {
-                const pr = page.getBoundingClientRect(), ar = area.getBoundingClientRect();
-                if (pr.height < 100 || ar.height <= 0) return;   // 页面隐藏/切走时不量
-                const topInPage = ar.top - pr.top;
-                const avail = page.clientHeight - topInPage - 8;   // 底部留 8px
-                const SLOT = 124;   // 习惯条单行基线槽高：wrap(8+2) + bar(padding 10+12) + 表头 ~18 + gap 8 + 卡片 66
-                page.style.setProperty('--pd-cal-min', Math.max(220, Math.floor(avail - SLOT)) + 'px');
-            } catch (e) {}
-        }
-        window.addEventListener('resize', function () { try { planSyncCalMin(); } catch (e) {} });
         function planHabitToggle(habitId, ev) {
             if (ev) { ev.stopPropagation(); ev.preventDefault(); }
             const ds = formatDate(selectedDate);
@@ -49227,7 +49208,7 @@ if(typeof window !== 'undefined'){
 
         // ===== 新版本检测（合并时自动注入版本号，发现新版右下角小绿点提示，点一下即更新） =====
         // 该版本号由 verify_merge.py 合并时自动替换注入，形如 202608200839（可数值比较）
-        window.NIKO_VERSION = "202612221527";
+        window.NIKO_VERSION = "202612221607";
         // 版本号 → 可读时间（如 202609081941 → 2026-09-08 19:41），用于同步区展示最新版本更新时间
         function nikoFmtBuildVer(v) {
             if (!v || !/^\d{12}$/.test(v)) return v || '—';
