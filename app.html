@@ -5290,12 +5290,30 @@ body.dark-mode .wal-set-row input{background:#14141c}
         body.dark-mode .rx-btn { border-color: #383e52; background: #222738; color: #b6bdd0; }
         body.dark-mode .rx-btn:hover { border-color: #7c5cff; color: #c4b5fd; }
         body.dark-mode .rx-btn.ok { border-color: rgba(16,185,129,.45); color: #34d399; background: rgba(16,185,129,.12); }
+        .rx-shop-secs { display: flex; flex-direction: column; gap: 5px; }
+        .rx-shop-sec { display: flex; flex-direction: column; gap: 3px; }
+        .rx-shop-sec-h { display: flex; align-items: center; gap: 4px; font-size: 9px; font-weight: 700; color: #6b7280; line-height: 1.2; }
+        .rx-shop-sec-h .n { font-weight: 600; opacity: .7; }
+        .rx-shop-sec-h .bar { flex: 1; height: 1px; background: #e9ebf2; }
+        body.dark-mode .rx-shop-sec-h .bar { background: #2c3348; }
+        .rx-shop-sec.self .rx-shop-sec-h { color: #059669; }
+        .rx-shop-sec.canteen .rx-shop-sec-h { color: #b45309; }
+        .rx-shop-sec.takeout .rx-shop-sec-h { color: #2563eb; }
+        body.dark-mode .rx-shop-sec.self .rx-shop-sec-h { color: #34d399; }
+        body.dark-mode .rx-shop-sec.canteen .rx-shop-sec-h { color: #fbbf24; }
+        body.dark-mode .rx-shop-sec.takeout .rx-shop-sec-h { color: #60a5fa; }
         .rx-shop-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 6px; }
-        .rx-shop-item { display: flex; align-items: center; gap: 5px; font-family: inherit; font-size: 10px; color: #374151; background: #fbfbfe; border: 1px solid #e6e8f0; border-radius: 6px; padding: 4px 6px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: all .12s; text-align: left; }
+        .rx-shop-item { display: flex; align-items: center; gap: 2px; font-size: 10px; color: #374151; background: #fbfbfe; border: 1px solid #e6e8f0; border-radius: 6px; padding: 3px 4px 3px 6px; overflow: hidden; transition: all .12s; text-align: left; }
         body.dark-mode .rx-shop-item { color: #cfd5e4; background: #232a3d; border-color: #313747; }
+        .rx-shop-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 5px; font-family: inherit; font-size: 10px; color: inherit; background: none; border: none; padding: 0; margin: 0; cursor: pointer; text-align: left; white-space: nowrap; overflow: hidden; }
+        .rx-shop-main .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .rx-shop-item.static .rx-shop-main { cursor: default; }
+        .rx-shop-ch { flex-shrink: 0; width: 13px; height: 15px; padding: 0; border: none; background: none; color: inherit; font-family: inherit; font-size: 10px; line-height: 15px; text-align: center; opacity: .32; cursor: pointer; }
+        .rx-shop-ch:hover { opacity: .95; }
         .rx-shop-item i { width: 10px; height: 10px; border-radius: 3px; border: 1.3px solid #cfd3e0; flex-shrink: 0; display: inline-block; }
         body.dark-mode .rx-shop-item i { border-color: #4a526a; }
-        .rx-shop-item.on { color: #9aa1b2; text-decoration: line-through; }
+        .rx-shop-item.on { color: #9aa1b2; }
+        .rx-shop-item.on .nm { text-decoration: line-through; }
         .rx-shop-item.on i { background: #10b981; border-color: #10b981; }
         /* 给 AI 的周报文本弹层 */
         .rx-modal-mask { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: none; align-items: center; justify-content: center; z-index: 2000; }
@@ -20630,6 +20648,9 @@ html[data-theme] .day-count { background: var(--card-bg-2, var(--card-bg)); colo
             if (!habits.length) {
                 box.innerHTML = '<div class="habit-empty">还没有习惯，<a onclick="openHabits()" style="color:#667eea;cursor:pointer;text-decoration:underline;">点这里添加第一个 →</a></div>';
                 if (badge) badge.textContent = '0/0';
+                // 2026-12-22 联动修复：习惯删空后，计划视图底栏也要跟着清掉（否则还挂着旧卡片）
+                try { if (typeof renderPlanHabitBar === 'function') renderPlanHabitBar(); } catch (e) {}
+                try { if (typeof renderFourWeekGrid === 'function') renderFourWeekGrid(); } catch (e) {}
                 return;
             }
             const today = formatDate(new Date());
@@ -20737,6 +20758,10 @@ html[data-theme] .day-count { background: var(--card-bg-2, var(--card-bg)); colo
                 badge.textContent = restHabits.length ? `${baseTxt} +${restHabits.length}🌙` : baseTxt;
                 badge.classList.toggle('all-done', allActiveDone);
             }
+            // 2026-12-22 联动修复：今日习惯 增/删/改/打卡 后，计划视图底栏「每日习惯」+ 日历点阵同步刷新
+            // （此前只有 renderDayDetail 时刷一次：从计划页「管理 / 补卡」弹窗删完习惯，底栏还挂着被删的卡片）
+            try { if (typeof renderPlanHabitBar === 'function') renderPlanHabitBar(); } catch (e) {}
+            try { if (typeof renderFourWeekGrid === 'function') renderFourWeekGrid(); } catch (e) {}
         }
 
         let habitEditId = null;
@@ -24512,7 +24537,26 @@ function renderDayDetail() {
         const NIKO_RECIPE_SIP_ML = 30;            // 一口 ≈ 30ml
         const NIKO_RECIPE_WATER_GOAL = 50;        // 目标 50 口 ≈ 1500ml
         const NIKO_RECIPE_WEEK_CN = ['一', '二', '三', '四', '五', '六', '日'];
-        const NIKO_RECIPE_SHOP_ITEMS = ['鸡蛋', '无糖豆浆', '燕麦片', '原味巴旦木', '西梅干', '无糖酸奶', '青菜 / 时蔬', '豆腐 / 豆腐脑', '水果（苹果/橙子/猕猴桃）', '蒸蛋 / 卤蛋'];
+        // 2026-12-22：补货清单按渠道分层 —— 区分「自己去买」和「食堂 / 外卖现成、不用囤」
+        // 顺序/下标保持与旧版一致（0 鸡蛋 … 9 蒸蛋/卤蛋），老数据 niko_recipe_shop_v1 的 {下标:1} 不用迁移
+        const NIKO_RECIPE_SHOP_ITEMS = [
+            { name: '水煮蛋', ch: 'canteen', note: '每天食堂买现成的，不自己煮' },
+            { name: '无糖豆浆', ch: 'canteen', note: '早点 / 食堂现成' },
+            { name: '燕麦片', ch: 'self', note: '京东已买，囤货' },
+            { name: '原味巴旦木', ch: 'self', note: '京东已买，囤货' },
+            { name: '西梅干', ch: 'self', note: '网购 / 超市囤货' },
+            { name: '无糖酸奶', ch: 'self', note: '超市 / 便利店买' },
+            { name: '青菜 / 时蔬', ch: 'takeout', note: '外卖点白灼 / 清炒' },
+            { name: '豆腐 / 豆腐脑', ch: 'canteen', note: '豆腐脑只能食堂买；豆腐随餐点' },
+            { name: '水果', ch: 'self', note: '苹果 / 橙子 / 猕猴桃，一次买一点' },
+            { name: '蒸蛋 / 卤蛋', ch: 'canteen', note: '食堂现成' }
+        ];
+        const NIKO_RECIPE_SHOP_CH_KEY = 'niko_recipe_shop_ch_v1';
+        const NIKO_RECIPE_SHOP_CH_META = {
+            self: { icon: '🛒', hint: '自己去买' },
+            canteen: { icon: '🍚', hint: '食堂现成 · 不用囤' },
+            takeout: { icon: '🛵', hint: '外卖现成 · 不用囤' }
+        };
         const NIKO_RECIPE_DAYS = [
             { name: '周一', fiber: 20, tip: '从今天起：早餐加一杯热水冲的纯燕麦片', meals: [
                 ['早', '2 个水煮蛋 + 无糖豆浆 1 杯 · 燕麦片 40g 热水冲'],
@@ -24802,6 +24846,25 @@ function renderDayDetail() {
         function recipeShopAll() {
             try { const v = safeStorage.get(NIKO_RECIPE_SHOP_KEY, {}); return (v && typeof v === 'object' && !Array.isArray(v)) ? v : {}; } catch (e) { return {}; }
         }
+        /* 补货项渠道：默认取常量里的 ch，用户点 ⇄ 改过的存 niko_recipe_shop_ch_v1（下标 → self/canteen/takeout） */
+        function recipeShopChAll() {
+            try { const v = safeStorage.get(NIKO_RECIPE_SHOP_CH_KEY, {}); return (v && typeof v === 'object' && !Array.isArray(v)) ? v : {}; } catch (e) { return {}; }
+        }
+        function recipeShopChOf(i) {
+            const v = recipeShopChAll()[i];
+            if (v === 'self' || v === 'canteen' || v === 'takeout') return v;
+            const it = NIKO_RECIPE_SHOP_ITEMS[i];
+            return (it && it.ch) || 'self';
+        }
+        function recipeCycleShopCh(i, ev) {
+            if (ev) { ev.stopPropagation(); ev.preventDefault(); }
+            const order = ['self', 'canteen', 'takeout'];
+            const next = order[(order.indexOf(recipeShopChOf(i)) + 1) % order.length];
+            const all = recipeShopChAll();
+            all[i] = next;
+            safeStorage.set(NIKO_RECIPE_SHOP_CH_KEY, all);
+            renderRecipeExtra();
+        }
         function recipeBuildWeekText(mon) {
             const su = recipeWeekSummary(mon);
             const lines = [];
@@ -24867,21 +24930,41 @@ function renderDayDetail() {
                         : `<button type="button" class="rx-btn" onclick="recipeArchiveWeek()">🗄 归档本周</button>`}
                 </div>`;
 
-            // —— 本周补货清单 ——
+            // —— 本周补货清单（2026-12-22 分渠道：自己去买 / 食堂现成 / 外卖现成）——
             const wkShop = recipeShopAll()[mon] || {};
-            const boughtN = NIKO_RECIPE_SHOP_ITEMS.reduce((n, name, i) => n + (wkShop[i] ? 1 : 0), 0);
-            const shopHtml = NIKO_RECIPE_SHOP_ITEMS.map((name, i) => {
-                const on = !!wkShop[i];
-                return `<button type="button" class="rx-shop-item${on ? ' on' : ''}" onclick="recipeToggleShop(${i})" title="${on ? '点一下 = 还没买' : '点一下 = 已买'}"><i></i><span>${escapeHtml(name)}</span></button>`;
+            const chOf = NIKO_RECIPE_SHOP_ITEMS.map((it, i) => recipeShopChOf(i));
+            const chGroups = { self: [], canteen: [], takeout: [] };
+            NIKO_RECIPE_SHOP_ITEMS.forEach((it, i) => { chGroups[chOf[i]].push(i); });
+            const selfIdx = chGroups.self;
+            const boughtN = selfIdx.reduce((n, i) => n + (wkShop[i] ? 1 : 0), 0);
+            const shopCard = (i) => {
+                const it = NIKO_RECIPE_SHOP_ITEMS[i];
+                const ch = chOf[i];
+                const tipNote = escapeHtml(it.note || '');
+                if (ch === 'self') {
+                    const on = !!wkShop[i];
+                    return `<div class="rx-shop-item${on ? ' on' : ''}" title="${tipNote}${on ? ' · 已买' : ' · 点一下 = 已买'}"><button type="button" class="rx-shop-main" onclick="recipeToggleShop(${i})"><i></i><span class="nm">${escapeHtml(it.name)}</span></button><button type="button" class="rx-shop-ch" onclick="recipeCycleShopCh(${i},event)" title="点一下换渠道（当前：自己去买）">⇄</button></div>`;
+                }
+                return `<div class="rx-shop-item static" title="${tipNote}"><span class="rx-shop-main"><span class="nm">${escapeHtml(it.name)}</span></span><button type="button" class="rx-shop-ch" onclick="recipeCycleShopCh(${i},event)" title="点一下换渠道（当前：${ch === 'canteen' ? '食堂现成' : '外卖现成'}）">⇄</button></div>`;
+            };
+            const shopSecs = ['self', 'canteen', 'takeout'].map(ch => {
+                const idxs = chGroups[ch];
+                if (!idxs.length) return '';
+                const meta = NIKO_RECIPE_SHOP_CH_META[ch];
+                return `<div class="rx-shop-sec ${ch}">
+                    <div class="rx-shop-sec-h"><span>${meta.icon} ${meta.hint}</span><span class="n">${idxs.length}</span><span class="bar"></span></div>
+                    <div class="rx-shop-grid">${idxs.map(shopCard).join('')}</div>
+                </div>`;
             }).join('');
             paneS.innerHTML = `
                 <div class="rx-chips">
-                    <span class="rx-chip">本周要补的</span>
-                    <span class="rx-chip">已买 <b>${boughtN}</b>/${NIKO_RECIPE_SHOP_ITEMS.length}</span>
-                    <span class="rx-chip" style="margin-left:auto">从 7 天菜单汇总</span>
+                    <span class="rx-chip">🛒 自己买 <b>${boughtN}</b>/${selfIdx.length}</span>
+                    <span class="rx-chip">🍚 食堂 ${chGroups.canteen.length}</span>
+                    <span class="rx-chip">🛵 外卖 ${chGroups.takeout.length}</span>
+                    <span class="rx-chip" style="margin-left:auto">点 ⇄ 改渠道</span>
                 </div>
-                <div class="rx-shop-grid">${shopHtml}</div>
-                <div class="rx-note">勾掉 = 已买，没勾的留在本周继续提醒；按食谱周（周一~周日）分桶保存，下周自动从零开始。</div>`;
+                <div class="rx-shop-secs">${shopSecs}</div>
+                <div class="rx-note">只有「自己去买」要勾：勾掉 = 已买，没勾的留在本周继续提醒；食堂 / 外卖是随餐现成、不用囤的，点 ⇄ 可改它归哪类。按食谱周（周一~周日）分桶保存，下周自动从零开始。</div>`;
         }
         function recipeSwitchExtraTab(tab) {
             nikoRecipeExtraTab = (tab === 'shop') ? 'shop' : 'report';
@@ -46321,6 +46404,7 @@ if(typeof window !== 'undefined'){
         'niko_habit_logs': '打卡记录',
         'niko_recipe_log_v1': '食谱打卡',
         'niko_recipe_shop_v1': '本周补货清单',
+        'niko_recipe_shop_ch_v1': '补货渠道（自购/食堂/外卖）',
         'niko_recipe_archive_v1': '饮食周报归档',
         'niko_pomodoro_logs': '番茄记录',
         'niko_memberships': '会员',
@@ -49119,7 +49203,7 @@ if(typeof window !== 'undefined'){
 
         // ===== 新版本检测（合并时自动注入版本号，发现新版右下角小绿点提示，点一下即更新） =====
         // 该版本号由 verify_merge.py 合并时自动替换注入，形如 202608200839（可数值比较）
-        window.NIKO_VERSION = "202612221458";
+        window.NIKO_VERSION = "202612221518";
         // 版本号 → 可读时间（如 202609081941 → 2026-09-08 19:41），用于同步区展示最新版本更新时间
         function nikoFmtBuildVer(v) {
             if (!v || !/^\d{12}$/.test(v)) return v || '—';
