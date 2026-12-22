@@ -5178,8 +5178,69 @@ body.dark-mode .wal-set-row input{background:#14141c}
             pointer-events: none;
             z-index: 5;
         }
+        /* ===== 21 计划视图重构（2026-12-22 方案4）：右栏只放「今天怎么吃」+ 底栏横排「每日习惯条」=====
+           约束：日历格子一格不动；数据：食谱 niko_recipe_log_v1（按天分桶，云同步 niko_ 前缀自动纳入 + 本地备份登记），
+           习惯沿用 niko_habits / niko_habit_logs（pdHabitTodayData 同源口径）。 */
+        .pd-recipe { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 14px 12px; display: flex; flex-direction: column; gap: 8px; }
+        .rc-head { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+        .rc-title { font-size: 12.5px; font-weight: 800; color: #1f2937; }
+        body.dark-mode .rc-title { color: #e5e7eb; }
+        .rc-stat { margin-left: auto; font-size: 10.5px; color: #8a93a6; font-variant-numeric: tabular-nums; white-space: nowrap; }
+        .rc-stat b { color: #059669; font-weight: 800; }
+        body.dark-mode .rc-stat b { color: #34d399; }
+        .rc-meals { display: flex; flex-direction: column; border: 1px solid #e9ebf2; border-radius: 9px; overflow: hidden; background: #fbfbfe; flex-shrink: 0; }
+        body.dark-mode .rc-meals { border-color: #313747; background: #1e2333; }
+        .rc-meal { display: flex; align-items: flex-start; gap: 7px; padding: 7px 8px; cursor: pointer; border-bottom: 1px solid #f0f1f6; transition: background .15s; user-select: none; -webkit-user-select: none; }
+        .rc-meal:last-child { border-bottom: none; }
+        .rc-meal:hover { background: #f4f5fb; }
+        body.dark-mode .rc-meal { border-bottom-color: #2a3042; }
+        body.dark-mode .rc-meal:hover { background: #252b3d; }
+        .rc-chk { flex: 0 0 auto; width: 15px; height: 15px; margin-top: 1px; border-radius: 5px; border: 1.5px solid #cfd3e0; display: flex; align-items: center; justify-content: center; font-size: 10px; line-height: 1; color: transparent; transition: all .12s; }
+        body.dark-mode .rc-chk { border-color: #4a4a60; }
+        .rc-meal.done .rc-chk { background: #10b981; border-color: #10b981; color: #fff; }
+        .rc-k { flex: 0 0 28px; font-size: 10.5px; font-weight: 700; color: #8a93a6; padding-top: 1px; }
+        .rc-x { flex: 1; min-width: 0; font-size: 11.5px; line-height: 1.5; color: #374151; word-break: break-word; }
+        body.dark-mode .rc-x { color: #d5d9e6; }
+        .rc-meal.done .rc-x { color: #9aa1b2; text-decoration: line-through; text-decoration-color: rgba(140,148,170,.55); }
+        .rc-water { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+        .rc-water .lb { font-size: 10.5px; font-weight: 700; color: #8a93a6; white-space: nowrap; }
+        .rc-wdots { display: flex; gap: 4px; }
+        .rc-wdot { width: 17px; height: 20px; border-radius: 3px 3px 6px 6px; border: 1.5px solid #d6d9e6; background: transparent; cursor: pointer; padding: 0; transition: all .12s; }
+        body.dark-mode .rc-wdot { border-color: #454b60; }
+        .rc-wdot:hover { border-color: #38bdf8; }
+        .rc-wdot.on { background: #38bdf8; border-color: #38bdf8; }
+        .rc-wnum { margin-left: auto; font-size: 10px; color: #8a93a6; font-variant-numeric: tabular-nums; white-space: nowrap; }
+        .rc-pills { display: flex; flex-wrap: wrap; gap: 5px; flex-shrink: 0; }
+        .rc-pill { font: inherit; font-size: 10.5px; font-weight: 600; padding: 4px 8px; border-radius: 8px; border: 1px solid #dfe2ee; background: #f7f8fc; color: #6b7280; cursor: pointer; transition: all .12s; }
+        body.dark-mode .rc-pill { border-color: #383e52; background: #222738; color: #9aa3b8; }
+        .rc-pill:hover { border-color: #10b981; }
+        .rc-pill.on { background: rgba(16,185,129,.12); border-color: rgba(16,185,129,.5); color: #059669; }
+        body.dark-mode .rc-pill.on { color: #34d399; }
+        .rc-foot { display: flex; align-items: baseline; gap: 5px; font-size: 10px; line-height: 1.55; color: #8a93a6; padding-top: 7px; border-top: 1px dashed #e6e8f0; flex-shrink: 0; }
+        body.dark-mode .rc-foot { border-top-color: #313747; }
+        .rc-foot b { color: #374151; }
+        body.dark-mode .rc-foot b { color: #e5e7eb; }
+        .rc-tip { flex: 1; min-width: 0; word-break: break-word; }
+        /* 底栏「每日习惯条」：横排一行胶囊，不换行，放不下横向滚动 */
+        .plan-habit-bar { border: 1px solid #e8e6e1; background: #faf9f7; border-radius: 12px; padding: 8px 12px; display: flex; align-items: center; gap: 10px; min-width: 0; box-sizing: border-box; }
+        body.dark-mode .plan-habit-bar { background: #20202e; border-color: #333345; }
+        .phb-head { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; white-space: nowrap; }
+        .phb-title { font-size: 12px; font-weight: 800; color: #1f2937; }
+        body.dark-mode .phb-title { color: #e5e7eb; }
+        .phb-num { font-size: 11px; font-weight: 800; font-variant-numeric: tabular-nums; color: #10b981; }
+        .phb-num.partial { color: #f59e0b; }
+        .phb-list { flex: 1; min-width: 0; display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; padding-bottom: 1px; }
+        .phb-list::-webkit-scrollbar { height: 4px; }
+        .phb-list::-webkit-scrollbar-thumb { background: rgba(128,138,158,.35); border-radius: 2px; }
+        .phb-pill { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 5px; font: inherit; font-size: 11.5px; font-weight: 600; padding: 5px 10px; border-radius: 999px; border: 1px solid #dfe2ee; background: #fff; color: #4b5563; cursor: pointer; transition: all .12s; white-space: nowrap; user-select: none; -webkit-user-select: none; }
+        body.dark-mode .phb-pill { background: #262b3c; border-color: #383e52; color: #b6bdd0; }
+        .phb-pill:hover { border-color: #10b981; }
+        .phb-pill .ck { font-size: 10px; line-height: 1; color: transparent; }
+        .phb-pill.done { background: rgba(16,185,129,.12); border-color: rgba(16,185,129,.55); color: #047857; }
+        body.dark-mode .phb-pill.done { color: #34d399; }
+        .phb-pill.done .ck { color: #10b981; }
         /* ===== 本周副本 · 进度墙容器（2026-10-30 精简：日历下方的随手捕获区已移除） ===== */
-        .plan-wall-wrap { padding: 10px 2px 4px; display: flex; flex-direction: column; gap: 8px; }
+        .plan-wall-wrap { padding: 8px 2px 2px; display: flex; flex-direction: column; gap: 8px; }
         /* v2.17 手机端隐藏该区域（2026-09-07 用户反馈：很挡视野，手机上没啥用） */
         @media (max-width: 768px) { .plan-wall-wrap { display: none !important; } }
         /* ===== 本周副本 · RPG 进度墙（中和版） ===== */
@@ -14425,23 +14486,22 @@ body.dark-mode .lbak-err { color: #fca5a5; }
                         <div class="bird-wire-strip" id="birdWire" title="今日琴键：每个任务一个键帽，完成一个就按到底，全清=整排键都落下"><div class="kb"></div></div>
                         <div class="four-week-grid" id="fourWeekGrid"></div>
                     </div>
-                    <!-- 本周副本 · RPG 进度墙（中和版）：血条+Boss+小怪，庆祝只在完成瞬间一闪 -->
-                    <div class="plan-wall-wrap">
-                        <div class="raid-wall" id="raidWall"></div>
+                    <!-- 2026-12-22 方案4：底栏「本周副本」整块隐藏，同高度换成横排「每日习惯条」（#planHabitBar）-->
+                    <div class="plan-wall-wrap" id="planWallWrap">
+                        <div class="plan-habit-bar" id="planHabitBar" style="display:none;"></div>
+                        <div class="raid-wall" id="raidWall" style="display:none;"></div>
                     </div>
                 </div>
                 <div id="dayDetailPanel" class="day-detail-panel">
                     <div class="detail-resizer" id="detailResizer" title="拖拽调宽 · 双击恢复默认 280"></div>
                     <div class="panel-header">
                         <h3 id="detailDateTitle">选中日期</h3>
-                        <div class="panel-stats" id="detailStats"><span>共 <strong>0</strong> 项</span><span>已完成 <strong>0</strong> 项</span></div>
+                        <div class="panel-stats" id="detailStats" style="display:none;"><span>共 <strong>0</strong> 项</span><span>已完成 <strong>0</strong> 项</span></div>
                     </div>
-                                        <!-- ===== 20 一键回看摘要条（2026-10-09）：任务 / 习惯 / 时长 / 日记 一行看完 ===== -->
-                    <div class="pd-recap" id="pdRecap" style="display:none;"></div>
-<div class="panel-actions">
+                    <div class="panel-actions">
                         <button class="btn-small primary" onclick="openEventModal(null, selectedDate)">+ 新建任务</button>
                         <button class="btn-small" onclick="goToToday()">回到今天</button>
-                        <button class="btn-small" id="batchToggleBtn" onclick="toggleBatchMode()" title="批量勾选：全选 / 批量完成 / 批量删除（重复任务可连带整个系列删）">☑ 批量</button>
+                        <button class="btn-small" id="batchToggleBtn" onclick="toggleBatchMode()" style="display:none;" title="批量勾选：全选 / 批量完成 / 批量删除（重复任务可连带整个系列删）">☑ 批量</button>
                     </div>
                     <div class="panel-actions" id="batchBar" style="display:none;">
                         <button class="btn-small" onclick="batchSelectAll()">全选</button>
@@ -14451,9 +14511,8 @@ body.dark-mode .lbak-err { color: #fca5a5; }
                         <button class="btn-small danger" onclick="batchDelete()">🗑 删除</button>
                         <button class="btn-small danger" id="batchSeriesBtn" onclick="batchDeleteSeries()" style="display:none;" title="连带删除选中任务所属的整个重复系列">🗑 整个系列</button>
                     </div>
-                    <!-- ===== 18 计划页今日习惯折叠区块（2026-10-09，方案06）：内容由 renderPdHabitBlock() 渲染 ===== -->
-                    <div class="pd-habit" id="pdHabitBlock" style="display:none;"></div>
-                    <div class="day-task-list" id="dayTaskList"></div>
+                    <!-- 2026-12-22 方案4：右栏主体 =「今天怎么吃」食谱块（原当天任务列表 / 回看摘要 / 习惯折叠块已移出右栏） -->
+                    <div class="pd-recipe" id="pdRecipeBlock"></div>
                 </div>
                 <div id="detailPanelHandle" class="detail-panel-handle" onclick="toggleDayDetailPanel()" title="展开右侧「当天任务」栏">详情</div>
                 <div id="boardWrapper" style="display:none;flex:1;overflow:hidden;">
@@ -24298,69 +24357,235 @@ if (document.readyState === 'loading') {
             box.style.display = '';
         }
 function renderDayDetail() {
+            // 2026-12-22 方案4：右栏只保留「日期标题 + 切日期」+「今天怎么吃」食谱块；
+            // 当天任务列表 / 回看摘要 / 习惯折叠块已从右栏移除（任务编辑走日历格/甘特点击，新建仍走上面按钮）。
             const weekdays = ['周日','周一','周二','周三','周四','周五','周六'];
-            const dateStr = formatDate(selectedDate);
             document.getElementById('detailDateTitle').textContent = `${selectedDate.getFullYear()}年${selectedDate.getMonth()+1}月${selectedDate.getDate()}日 ${weekdays[selectedDate.getDay()]}${isSameDay(selectedDate, new Date()) ? ' · 今天' : ''}`;
-            let dayEvents = events.filter(e => isDateInRange(dateStr, e.startDate, e.endDate) && scopeVisible(e));
-            sortDayEventsByUserOrder(dayEvents, dateStr);
-            const doneCount = dayEvents.filter(e => e.status === 'done').length;
-            document.getElementById('detailStats').innerHTML = `<span>共 <strong>${dayEvents.length}</strong> 项</span><span>已完成 <strong>${doneCount}</strong> 项</span>`;
-            const list = document.getElementById('dayTaskList');
-            // 18 今日习惯折叠区块：独立于任务列表渲染（没有任务时也要显示习惯）
-            try { renderPdHabitBlock(); } catch (e) { console.warn('[18] 计划页习惯区块渲染失败', e); }
-            // 20 一键回看摘要条：任务 / 习惯 / 时长 / 日记
-            try { renderPdRecap(dayEvents, doneCount); } catch (e) { console.warn('[20] 回看摘要渲染失败', e); }
-            if (dayEvents.length === 0) {
-                list.innerHTML = '<div class="empty-state"><div>📭</div><p>这一天没有活跃任务</p><p style="font-size:11px;">双击日历格子或点击上方按钮新建</p></div>';
+            // 渲染前重读 localStorage（食谱/习惯都在各自渲染函数里走 safeStorage.get）
+            try { renderRecipeBlock(); } catch (e) { console.warn('[21] 食谱块渲染失败', e); }
+            try { renderPlanHabitBar(); } catch (e) { console.warn('[21] 底栏习惯条渲染失败', e); }
+        }
+
+        /* ===== 21 计划视图重构（2026-12-22 方案4）：右栏「今天怎么吃」食谱块 + 底栏「每日习惯条」===== */
+        const NIKO_RECIPE_KEY = 'niko_recipe_log_v1';
+        const NIKO_RECIPE_DAYS = [
+            { name: '周一', fiber: 20, tip: '从今天起：早餐加一杯热水冲的纯燕麦片', meals: [
+                ['早', '2 个水煮蛋 + 无糖豆浆 1 杯 · 燕麦片 40g 热水冲'],
+                ['上午', '苹果 1 个，带皮吃'],
+                ['午', '食堂：蒸蛋或豆腐 + 2 份时蔬 + 半碗白饭；炸鸡排不选'],
+                ['下午', '原味巴旦木 10–12 颗 · 西梅干 2 颗 · 无糖酸奶 100g'],
+                ['晚', '外卖：冬瓜胡萝卜排骨汤饭（撇油少汤）+ 白灼青菜']
+            ]},
+            { name: '周二', fiber: 19, tip: '肠粉日 —— 旁边补一份白灼菜', meals: [
+                ['早', '2 个水煮蛋 + 无糖豆浆 1 杯 · 燕麦片 40g 热水冲'],
+                ['上午', '猕猴桃 1–2 个'],
+                ['午', '瘦肉青菜肠粉（加蛋加菜、少酱油）+ 白灼菜心'],
+                ['下午', '原味巴旦木 10–12 颗'],
+                ['晚', '蒸菜馆：水蒸蛋 + 蒸豆腐/排骨 + 2 份蒸时蔬 + 半份饭；不要辣不要剁椒']
+            ]},
+            { name: '周三', fiber: 22, tip: '今晚点带豆腐的汤菜，把钙和蛋白补上', meals: [
+                ['早', '2 个水煮蛋 + 无糖豆浆 1 杯 · 燕麦片 40g 热水冲'],
+                ['上午', '火龙果半个（红心更好）'],
+                ['午', '粥铺：香菇鸡肉粥或瘦肉粥 + 白灼菜心 + 蒸蛋'],
+                ['下午', '西梅干 2 颗 · 原味巴旦木 10 颗 · 无糖酸奶 100g'],
+                ['晚', '外卖：番茄豆腐汤 + 清炒时蔬 + 半份米饭；不放辣']
+            ]},
+            { name: '周四', fiber: 20, tip: '中午确认下食堂猪排/牛排是煎的还是裹粉炸的', meals: [
+                ['早', '2 个水煮蛋 + 无糖豆浆 1 杯 · 燕麦片 40g 热水冲'],
+                ['上午', '橙子 1 个'],
+                ['午', '食堂：煎猪排或牛排（不淋酱）+ 2 份时蔬过热水 + 半碗饭'],
+                ['下午', '原味巴旦木 10–12 颗'],
+                ['晚', '瓦罐汤店：排骨冬瓜汤 + 米饭 + 白灼/清炒时蔬；不放辣少油']
+            ]},
+            { name: '周五', fiber: 21, tip: '清汤麻辣烫自选：多夹菜豆腐，别加辣和麻酱', meals: [
+                ['早', '2 个水煮蛋 + 无糖豆浆 1 杯 · 燕麦片 40g 热水冲'],
+                ['上午', '苹果 1 个，带皮吃'],
+                ['午', '清汤麻辣烫（骨汤不辣不蘸麻酱）：多夹菜/菌菇/豆腐/鹌鹑蛋 + 少量米线'],
+                ['下午', '西梅干 2–3 颗 · 原味巴旦木 8 颗 · 无糖酸奶 100g'],
+                ['晚', '粉店：原味筒骨粉或清汤肉丝粉 + 加青菜 + 卤蛋；不放辣不喝汤']
+            ]},
+            { name: '周六', fiber: 21, tip: '周末全外卖也行，蒸菜馆最稳', meals: [
+                ['早', '2 个水煮蛋 + 无糖豆浆 1 杯 · 燕麦片 40g 热水冲'],
+                ['上午', '猕猴桃 1–2 个'],
+                ['午', '蒸菜馆：蒸排骨 + 水蒸蛋 + 2 份蒸时蔬 + 米饭；不要辣不要剁椒'],
+                ['下午', '原味巴旦木 10–12 颗'],
+                ['晚', '粥铺：鸡肉粥或瘦肉粥 + 白灼时蔬 + 蒸蛋']
+            ]},
+            { name: '周日', fiber: 20, tip: '豆腐脑解馋日，正好补植物蛋白和钙', meals: [
+                ['早', '咸豆腐脑（少盐少卤）+ 1 个水煮蛋 + 燕麦片 30g 热水冲'],
+                ['上午', '火龙果半个'],
+                ['午', '外卖：番茄炖牛肉（撇油少汤）+ 清炒芥兰 + 米饭；不放辣'],
+                ['下午', '原味巴旦木 10–12 颗'],
+                ['晚', '外卖：清汤云吞或水饺 + 白灼菠菜/菜心 + 卤蛋']
+            ]}
+        ];
+        const NIKO_RECIPE_PILLS = ['蔬菜 2 份', '水果 1 份', '饭后走 10 分', '如厕 ≤10 分'];
+
+        // 读取整份日志（每次现读 localStorage，避免云同步后内存旧值）
+        function recipeLogAll() {
+            try { const v = safeStorage.get(NIKO_RECIPE_KEY, {}); return (v && typeof v === 'object' && !Array.isArray(v)) ? v : {}; } catch (e) { return {}; }
+        }
+        // 取某天桶：{'YYYY-MM-DD':{m:{0:1},w:2,p:{0:1}}}
+        function recipeDayLog(dateStr) {
+            const all = recipeLogAll();
+            let d = all[dateStr];
+            if (!d || typeof d !== 'object') d = {};
+            if (!d.m || typeof d.m !== 'object') d.m = {};
+            if (!d.p || typeof d.p !== 'object') d.p = {};
+            d.w = Math.max(0, Math.min(7, Number(d.w) || 0));
+            return d;
+        }
+        function recipeSaveDay(dateStr, dayLog) {
+            const all = recipeLogAll();
+            all[dateStr] = dayLog;
+            safeStorage.set(NIKO_RECIPE_KEY, all);
+        }
+        function recipeDayIdx(dateStr) {
+            const p = String(dateStr).split('-');
+            const dt = new Date(+p[0], +p[1] - 1, +p[2]);
+            return (dt.getDay() + 6) % 7;   // 周一 = 0
+        }
+        function recipeToggleMeal(i) {
+            const ds = formatDate(selectedDate);
+            const lg = recipeDayLog(ds);
+            if (lg.m[i]) delete lg.m[i]; else lg.m[i] = 1;
+            recipeSaveDay(ds, lg);
+            renderRecipeBlock();
+        }
+        function recipeSetWater(n) {
+            const ds = formatDate(selectedDate);
+            const lg = recipeDayLog(ds);
+            // 点第 N 格 = N 壶；再点当前格 = 减一
+            lg.w = (n === lg.w) ? n - 1 : n;
+            if (lg.w < 0) lg.w = 0;
+            if (lg.w > 7) lg.w = 7;
+            recipeSaveDay(ds, lg);
+            renderRecipeBlock();
+        }
+        function recipeTogglePill(i) {
+            const ds = formatDate(selectedDate);
+            const lg = recipeDayLog(ds);
+            if (lg.p[i]) delete lg.p[i]; else lg.p[i] = 1;
+            recipeSaveDay(ds, lg);
+            renderRecipeBlock();
+        }
+        function renderRecipeBlock() {
+            const box = document.getElementById('pdRecipeBlock');
+            if (!box) return;
+            const ds = formatDate(selectedDate);
+            const day = NIKO_RECIPE_DAYS[recipeDayIdx(ds)];
+            const lg = recipeDayLog(ds);   // 切日期重读 localStorage 再渲染
+            const mealDoneN = day.meals.filter((m, i) => lg.m[i]).length;
+            const mealsHtml = day.meals.map((m, i) => {
+                const done = !!lg.m[i];
+                return `<div class="rc-meal${done ? ' done' : ''}" onclick="recipeToggleMeal(${i})" title="${done ? '再点取消' : '点一下 = 吃了'}">
+                    <span class="rc-chk">✓</span><span class="rc-k">${escapeHtml(m[0])}</span><span class="rc-x">${escapeHtml(m[1])}</span>
+                </div>`;
+            }).join('');
+            let dotsHtml = '';
+            for (let i = 0; i < 7; i++) {
+                dotsHtml += `<button type="button" class="rc-wdot${i < lg.w ? ' on' : ''}" onclick="recipeSetWater(${i + 1})" title="第 ${i + 1} 格 · ${(i + 1) * 250}ml（点当前格减一）"></button>`;
+            }
+            const pillsHtml = NIKO_RECIPE_PILLS.map((t, i) => {
+                const on = !!lg.p[i];
+                return `<button type="button" class="rc-pill${on ? ' on' : ''}" onclick="recipeTogglePill(${i})">${on ? '✓ ' : ''}${escapeHtml(t)}</button>`;
+            }).join('');
+            box.innerHTML = `
+                <div class="rc-head">
+                    <span class="rc-title">🍚 今天怎么吃</span>
+                    <span class="rc-stat">💧<b>${lg.w}</b>/7 · 吃 <b>${mealDoneN}</b>/5</span>
+                </div>
+                <div class="rc-meals">${mealsHtml}</div>
+                <div class="rc-water">
+                    <span class="lb">💧 喝水</span>
+                    <div class="rc-wdots">${dotsHtml}</div>
+                    <span class="rc-wnum">${lg.w}/7 壶 · ${lg.w * 250}ml</span>
+                </div>
+                <div class="rc-pills">${pillsHtml}</div>
+                <div class="rc-foot">
+                    <span>纤维目标 ≈<b>${day.fiber}</b>g</span><span>·</span>
+                    <span class="rc-tip"><b>${escapeHtml(day.name)}重点：</b>${escapeHtml(day.tip)}</span>
+                </div>`;
+        }
+
+        // 底栏「每日习惯条」：复用 pdHabitTodayData 与现有 niko_habits / niko_habit_logs，不自造存储格式
+        function renderPlanHabitBar() {
+            const wrap = document.getElementById('planWallWrap');
+            const box = document.getElementById('planHabitBar');
+            if (!box) return;
+            const ds = formatDate(selectedDate);
+            const d = pdHabitTodayData(ds);   // 现读 localStorage
+            const actives = d.actives || [];
+            if (!actives.length) {
+                box.style.display = 'none';
+                box.innerHTML = '';
+                if (wrap) wrap.style.display = 'none';
                 return;
             }
-            list.innerHTML = '';
-            dayEvents.forEach(ev => {
-                const isLong = ev.startDate !== ev.endDate;
-                const isDone = ev.status === 'done';
-                const isOverdue = isEventOverdue(ev);
-                const project = getProject(ev.projectId);
-                const item = document.createElement('div');
-                const inBatch = typeof batchMode !== 'undefined' && batchMode;
-                const sel = inBatch && batchSel.has(ev.id);
-                item.className = 'day-task-item status-' + ev.status + (isDone ? ' completed' : '') + (isOverdue ? ' overdue-event' : '') + (isOverdue && ev.status === 'in-progress' ? ' overdue-active' : '') + (inBatch ? ' batch-mode' : '') + (sel ? ' batch-selected' : '');
-                item.style.setProperty('background-color', hexToRgba(project.color, 0.18), 'important');
-                item.style.setProperty('border-left', '4px solid ' + project.color, 'important');
-                const displayStatus = isOverdue ? 'overdue' : ev.status;
-                const markStatus = isOverdue ? (ev.status === 'in-progress' ? 'overdue-doing' : 'overdue-todo') : ev.status;
-                // v3 状态图标：右上角 14px SVG（与日历格统一）
-                const STATUS_MARK_SVG_LG = {
-'todo':        { svg: '<svg viewBox="0 0 14 14"><path class="rv-t" d="M5.4 1.6h3.2v2.8a4.7 4.7 0 1 1-3.2 0Z"/><ellipse class="rv-pow" cx="7" cy="10" rx="2.9" ry="1.2"/></svg>', label: '待办' },
-'in-progress': { svg: '<svg viewBox="0 0 14 14"><path class="rv-v" d="M5.4 1.6h3.2v2.8a4.7 4.7 0 1 1-3.2 0Z"/><circle class="rv-sw" cx="7" cy="8.5" r="2.5"/><circle class="rv-bub" cx="7" cy="10.6" r=".9"/></svg>', label: '进行中' },
-'done':        { svg: '<svg viewBox="0 0 14 14"><path class="rv-d" d="M5.4 1.6h3.2v2.8a4.7 4.7 0 1 1-3.2 0Z"/><polygon class="rv-x" points="7,6 9.5,8.5 7,11.2 4.5,8.5"/></svg>', label: '已完成' },
-'overdue':     { svg: '<svg viewBox="0 0 14 14"><path class="rv-o" d="M5.4 1.6h3.2v2.8a4.7 4.7 0 1 1-3.2 0Z"/><circle class="rv-sw rv-hot" cx="7" cy="8.5" r="2.5"/><circle class="rv-bub rv-bub2" cx="5.8" cy="10.6" r=".8"/><circle class="rv-bub rv-bub3" cx="8.2" cy="10.8" r=".7"/></svg>', label: '已延期' },
-'overdue-doing': { svg: '<svg viewBox="0 0 14 14"><path class="rv-o" d="M5.4 1.6h3.2v2.8a4.7 4.7 0 1 1-3.2 0Z"/><circle class="rv-sw rv-cold" cx="7" cy="8.7" r="2.4"/><circle class="rv-bub rv-cold" cx="7" cy="10.7" r=".9"/></svg>', label: '已延期 · 在做中' },
-'overdue-todo':  { svg: '<svg viewBox="0 0 14 14"><path class="rv-o" d="M5.4 1.6h3.2v2.8a4.7 4.7 0 1 1-3.2 0Z"/><ellipse class="rv-pool" cx="7" cy="10.2" rx="2.05" ry="1.1"/></svg>', label: '已延期 · 未开工' }
+            if (wrap) wrap.style.display = '';
+            box.style.display = 'flex';
+            const doneN = actives.filter(h => d.doneSet[h.id]).length;
+            const allDone = doneN === actives.length;
+            const today = formatDate(new Date());
+            const isFuture = ds > today;
+            const pills = actives.map(h => {
+                const isDone = !!d.doneSet[h.id];
+                const tip = isDone ? ('点击取消打卡：' + h.name) : (isFuture ? '还没到这一天' : ('点击打卡：' + h.name));
+                return `<button type="button" class="phb-pill${isDone ? ' done' : ''}" onclick="planHabitToggle('${h.id}', event)" title="${escapeHtml(tip)}"><span class="ck">✓</span><span>${h.icon || '🎯'}</span><span>${escapeHtml(h.name)}</span></button>`;
+            }).join('');
+            box.innerHTML = `
+                <div class="phb-head">
+                    <span>🎯</span><span class="phb-title">每日习惯</span>
+                    <span class="phb-num${allDone ? '' : ' partial'}">${doneN}/${actives.length}</span>
+                </div>
+                <div class="phb-list">${pills}</div>`;
+        }
+        function planHabitToggle(habitId, ev) {
+            if (ev) { ev.stopPropagation(); ev.preventDefault(); }
+            const ds = formatDate(selectedDate);
+            const today = formatDate(new Date());
+            const d = pdHabitTodayData(ds);
+            const h = (d.habits || []).find(x => x.id === habitId);
+            if (!h || !d.isActiveOn(h, ds)) return;
+            if (ds > today) {
+                if (typeof showToast === 'function') showToast('还没到这一天，到当天再来打卡');
+                return;
+            }
+            if (ds === today) {
+                // 今天：直接走现有打卡写入函数 habitToggle（含取消 / 奖励 / 今日看板联动）
+                if (typeof habitToggle !== 'function') {
+                    if (typeof showToast === 'function') showToast('⚠️ 习惯模块没加载，稍后再试');
+                    return;
+                }
+                habitToggle(habitId);
+            } else {
+                // 过去日期：沿用同一条存储 niko_habit_logs 与同一条记录格式（与今日看板补卡一致）
+                const logs = safeStorage.get('niko_habit_logs', []) || [];
+                const norm = (x) => {
+                    let s = String(x || '').slice(0, 10);
+                    const m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+                    if (m) s = m[1] + '-' + m[2].padStart(2, '0') + '-' + m[3].padStart(2, '0');
+                    return s;
                 };
-                const markData = STATUS_MARK_SVG_LG[markStatus] || STATUS_MARK_SVG_LG['todo'];
-                const statusMarkHtml = `<span class="task-status-mark ${displayStatus}" title="${escapeHtml(markData.label)}">${markData.svg}</span>`;
-                item.innerHTML = `${inBatch ? `<div class="batch-check${sel ? ' on' : ''}"></div>` : ''}<div class="task-check ${isDone ? 'checked' : ''}" onclick="toggleComplete('${ev.id}', event)">✓</div>
-                    <div class="task-content">
-                        <div class="task-row-main">
-                            <div class="task-title${isDone ? ' completed-title' : ''}">${cdBadgeHtml(ev)}${escapeHtml(stripCD(ev.title))}</div>
-                        </div>
-                        <div class="task-row-meta">
-                            <span class="task-project-pill"><span class="project-dot" style="background:${project.color};"></span>${getProjectFlag(project) ? `<span class="ev-flag">${nikoFlagImg(getProjectFlag(project))}</span> ` : ''}${escapeHtml(project.name)}</span>
-                            ${isLong ? '<span class="task-meta-tag">📅 长期</span>' : ''}
-                            ${ev.rolledDays ? `<span class="task-meta-tag roll-tag" title="跨天没做完，已自动顺延 ${ev.rolledDays} 天（最近一次：${ev.rolledAt || ''}）">↷ 顺延${ev.rolledDays}天</span>` : ''}
-                            ${ev.repeat || ev.repeatInstance ? '<span class="task-meta-tag">🔄 重复</span>' : ''}
-                            ${ev.startTime ? `<span class="task-meta-tag">🕐 ${ev.startTime}${ev.endTime ? '-' + ev.endTime : ''}</span>` : ''}
-                            ${isLong ? `<span class="task-meta-tag">${ev.startDate} ~ ${ev.endDate}</span>` : ''}
-                        </div>
-                        ${ev.desc ? `<div class="task-desc-line">${escapeHtml(ev.desc)}</div>` : ''}
-                    </div>
-                    <div class="task-item-actions">
-                        <button class="icon-btn" onclick="openEventModal('${ev.id}'); event.stopPropagation();">✏️</button>
-                        <button class="icon-btn danger" onclick="deleteEventById('${ev.id}'); event.stopPropagation();">🗑️</button>
-                    </div>${statusMarkHtml}`;
-                item.onclick = inBatch ? () => batchToggleItem(ev.id) : () => openEventModal(ev.id);
-                list.appendChild(item);
-            });
+                const idx = logs.findIndex(l => l.habitId === habitId && norm(l.date) === ds);
+                if (idx >= 0) {
+                    logs.splice(idx, 1);
+                    safeStorage.set('niko_habit_logs', logs);
+                    if (typeof showToast === 'function') showToast('已取消 ' + ds.slice(5) + ' 打卡');
+                } else {
+                    logs.push({ id: 'hl_' + Date.now(), habitId: habitId, date: ds, doneAt: new Date().toISOString(), madeUp: true });
+                    safeStorage.set('niko_habit_logs', logs);
+                    const rewardMin = Number(h.rewardMin) || 0;
+                    if (rewardMin > 0 && typeof window.gameTimeEarn === 'function') {
+                        try { window.gameTimeEarn(habitId, rewardMin, h.name, ds); } catch (e) {}
+                    }
+                    if (typeof showToast === 'function') showToast('✅ 已补卡 ' + ds.slice(5));
+                    if (typeof renderTodayHabits === 'function') { try { renderTodayHabits(); } catch (e) {} }
+                }
+            }
+            renderPlanHabitBar();
+            // 三处同源联动：日历格习惯点阵同步刷新
+            try { if (typeof renderFourWeekGrid === 'function') renderFourWeekGrid(); } catch (e) {}
         }
 
         function getTypeColor(type) { const colors = { execute: '#3b82f6', fixed: '#ef4444', deadline: '#f59e0b', node: '#10b981' }; return colors[type] || '#999'; }
@@ -36725,7 +36950,7 @@ function renderDayDetail() {
     'use strict';
 
     /* ---------- 常量 ---------- */
-    const DATA_PREFIXES = ['work_calendar_', 'niko_'];
+    const DATA_PREFIXES = ['work_calendar_', 'niko_'];   // 白名单：niko_ 前缀自动纳入云同步（含计划视图食谱打卡 niko_recipe_log_v1，勿加入 EXCLUDE_KEYS）
     const META_KEYS = ['niko_sync_snapshot', 'niko_sync_settings', 'niko_sync_device_id', 'niko_sync_local_snapshot', 'niko_unlock_remember', 'niko_lock_device'];
     // 设备本地状态 / 缓存 / 迁移标记类 key —— 不同步（避免番茄钟进行中、视图状态等跨设备串扰）
     const EXCLUDE_KEYS = [
@@ -45615,6 +45840,7 @@ if(typeof window !== 'undefined'){
         'niko_book_notes': '读书笔记',
         'niko_habits': '习惯',
         'niko_habit_logs': '打卡记录',
+        'niko_recipe_log_v1': '食谱打卡',
         'niko_pomodoro_logs': '番茄记录',
         'niko_memberships': '会员',
         'niko_investments': '投资',
@@ -48412,7 +48638,7 @@ if(typeof window !== 'undefined'){
 
         // ===== 新版本检测（合并时自动注入版本号，发现新版右下角小绿点提示，点一下即更新） =====
         // 该版本号由 verify_merge.py 合并时自动替换注入，形如 202608200839（可数值比较）
-        window.NIKO_VERSION = "202612210911";
+        window.NIKO_VERSION = "202612221313";
         // 版本号 → 可读时间（如 202609081941 → 2026-09-08 19:41），用于同步区展示最新版本更新时间
         function nikoFmtBuildVer(v) {
             if (!v || !/^\d{12}$/.test(v)) return v || '—';
