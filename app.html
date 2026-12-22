@@ -5331,10 +5331,16 @@ body.dark-mode .wal-set-row input{background:#14141c}
         body.dark-mode .rx-export-foot button { border-color: #383e52; background: #232a3d; color: #cfd5e4; }
 
         /* ===== 21c 底栏「每日习惯」：两行卡片（参考今日习惯卡片排版）===== */
-        /* 2026-12-22：固定占「一行卡片」的槽位（内容高 92 + 上下 padding 22 = 114px），
-           习惯再多也只在槽内纵向滚动，绝不长高去挤上面日历、也不让整页出现滚动 */
-        .plan-habit-bar { height: 114px; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; border: 1px solid #e8e6e1; background: #faf9f7; border-radius: 12px; padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 8px; min-width: 0; box-sizing: border-box; }
+        /* 2026-12-22：默认两行（用户：太挤），高度由顶缘拉手自由微调、记住本机位置；
+           再多就槽内纵向滚动，绝不再长高去挤上面日历 */
+        .plan-habit-bar { height: 192px; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; border: 1px solid #e8e6e1; background: #faf9f7; border-radius: 12px; padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 8px; min-width: 0; box-sizing: border-box; }
         .plan-habit-bar .phb-head, .plan-habit-bar .phb-grid { flex-shrink: 0; }
+        /* 顶缘拉手（同右栏 / 侧边栏拖拽口径：拖 = 调高，双击 = 恢复默认两行） */
+        .phb-resizer { position: absolute; left: 0; right: 0; top: -4px; height: 8px; cursor: row-resize; z-index: 6; display: flex; align-items: center; justify-content: center; touch-action: none; }
+        .phb-resizer::before { content: ''; width: 34px; height: 3px; border-radius: 2px; background: rgba(120,130,160,.28); transition: background .12s, width .12s; }
+        .phb-resizer:hover::before, .phb-resizer.dragging::before { background: #7c5cff; width: 58px; }
+        body.dark-mode .phb-resizer::before { background: rgba(255,255,255,.18); }
+        body.dark-mode .phb-resizer:hover::before, body.dark-mode .phb-resizer.dragging::before { background: #a78bfa; }
         body.dark-mode .plan-habit-bar { background: #20202e; border-color: #333345; }
         .phb-head { display: flex; align-items: center; gap: 7px; min-width: 0; }
         .phb-title { font-size: 12.5px; font-weight: 800; color: #1f2937; }
@@ -5378,7 +5384,7 @@ body.dark-mode .wal-set-row input{background:#14141c}
         .phb-dot.on { background: #10b981; }
         .phb-dot.today { box-shadow: 0 0 0 1.5px rgba(124,92,255,.55); }
         /* ===== 本周副本 · 进度墙容器（2026-10-30 精简：日历下方的随手捕获区已移除） ===== */
-        .plan-wall-wrap { padding: 8px 2px 2px; display: flex; flex-direction: column; gap: 8px; min-width: 0; overflow: hidden; }
+        .plan-wall-wrap { padding: 8px 2px 2px; display: flex; flex-direction: column; gap: 8px; min-width: 0; overflow: visible; position: relative; }
         /* v2.17 手机端隐藏该区域（2026-09-07 用户反馈：很挡视野，手机上没啥用） */
         @media (max-width: 768px) { .plan-wall-wrap { display: none !important; } }
         /* ===== 本周副本 · RPG 进度墙（中和版） ===== */
@@ -14626,6 +14632,7 @@ body.dark-mode .lbak-err { color: #fca5a5; }
                     </div>
                     <!-- 2026-12-22 方案4：底栏「本周副本」整块隐藏，同高度换成横排「每日习惯条」（#planHabitBar）-->
                     <div class="plan-wall-wrap" id="planWallWrap">
+                        <div class="phb-resizer" id="planHabitResizer" title="拖拽调习惯条高度 · 双击恢复默认两行"></div>
                         <div class="plan-habit-bar" id="planHabitBar" style="display:none;"></div>
                         <div class="raid-wall" id="raidWall" style="display:none;"></div>
                     </div>
@@ -25107,6 +25114,55 @@ function renderDayDetail() {
                 </div>
                 <div class="phb-grid">${cards}</div>`;
         }
+        // ===== 底栏「每日习惯条」高度自定义（2026-12-22 用户定稿）：默认两行 190px，顶缘拉手上下拖 114~400px，
+        //       双击恢复默认；高度属本机显示偏好 → localStorage niko_plan_habit_h（已列入云同步 EXCLUDE_KEYS，不跨设备串扰）=====
+        var HABIT_H_KEY = 'niko_plan_habit_h', HABIT_H_DEFAULT = 192, HABIT_H_MIN = 114, HABIT_H_MAX = 400;
+        function getPlanHabitH() {
+            try { var v = parseInt(localStorage.getItem(HABIT_H_KEY) || '', 10); if (v >= HABIT_H_MIN && v <= HABIT_H_MAX) return v; } catch (e) {}
+            return HABIT_H_DEFAULT;
+        }
+        function applyPlanHabitH(h) {
+            var bar = document.getElementById('planHabitBar');
+            if (bar && h >= HABIT_H_MIN && h <= HABIT_H_MAX) bar.style.height = h + 'px';
+        }
+        (function initPlanHabitResize() {
+            function bind() {
+                var rz = document.getElementById('planHabitResizer');
+                var bar = document.getElementById('planHabitBar');
+                if (!rz || !bar || rz.dataset.rzBound) return;
+                rz.dataset.rzBound = '1';
+                applyPlanHabitH(getPlanHabitH());
+                var dragging = false, startY = 0, startH = 0;
+                rz.addEventListener('pointerdown', function (e) {
+                    if (e.button !== 0) return;
+                    dragging = true; startY = e.clientY; startH = bar.getBoundingClientRect().height;
+                    rz.classList.add('dragging');
+                    try { rz.setPointerCapture(e.pointerId); } catch (e2) {}
+                    document.body.style.cursor = 'row-resize';
+                    document.body.style.userSelect = 'none';
+                    e.preventDefault();
+                });
+                rz.addEventListener('pointermove', function (e) {
+                    if (!dragging) return;
+                    applyPlanHabitH(Math.round(Math.max(HABIT_H_MIN, Math.min(HABIT_H_MAX, startH + (startY - e.clientY)))));
+                });
+                function stop() {
+                    if (!dragging) return;
+                    dragging = false;
+                    rz.classList.remove('dragging');
+                    document.body.style.cursor = '';
+                    document.body.style.userSelect = '';
+                    try { localStorage.setItem(HABIT_H_KEY, String(Math.round(bar.getBoundingClientRect().height))); } catch (e) {}
+                }
+                rz.addEventListener('pointerup', stop);
+                rz.addEventListener('pointercancel', stop);
+                rz.addEventListener('dblclick', function () {
+                    try { localStorage.removeItem(HABIT_H_KEY); } catch (e) {}
+                    applyPlanHabitH(HABIT_H_DEFAULT);
+                });
+            }
+            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind); else bind();
+        })();
         function planHabitToggle(habitId, ev) {
             if (ev) { ev.stopPropagation(); ev.preventDefault(); }
             const ds = formatDate(selectedDate);
@@ -37535,6 +37591,7 @@ function renderDayDetail() {
         'niko_plan_show_time',           // 计划面板显示时间
         'niko_plan_tools_open',          // 计划页工具抽屉开合
         'niko_plan_detail_w',            // 计划页右栏宽度（2026-11-26 拖拽自定义，屏幕尺寸因机器而异 → 本机态）
+        'niko_plan_habit_h',             // 计划页底栏习惯条高度（2026-12-22 拖拽自定义，同上 → 本机态）
         // 2026-10-12 用户拍板：「这种问题和 bug 以后都不用申请，你自己修好告诉我」——
         // 于是按本清单既有口径（① 本机进行中/当日状态 ② 显示与视图偏好 ③ 种子/迁移标记 ④ 更新时间戳）
         // 把其余漏网的同类 key 一次清干净，杜绝「设置记不住 / 跨设备串扰」这一整类 bug。
@@ -49208,7 +49265,7 @@ if(typeof window !== 'undefined'){
 
         // ===== 新版本检测（合并时自动注入版本号，发现新版右下角小绿点提示，点一下即更新） =====
         // 该版本号由 verify_merge.py 合并时自动替换注入，形如 202608200839（可数值比较）
-        window.NIKO_VERSION = "202612221607";
+        window.NIKO_VERSION = "202612221628";
         // 版本号 → 可读时间（如 202609081941 → 2026-09-08 19:41），用于同步区展示最新版本更新时间
         function nikoFmtBuildVer(v) {
             if (!v || !/^\d{12}$/.test(v)) return v || '—';
