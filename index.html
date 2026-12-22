@@ -4701,6 +4701,7 @@ body.dark-mode .wal-set-row input{background:#14141c}
                改 grid 后「1fr」行能正确吃掉剩余高度（实测 scroll-pane 287 → 695px）。 */
             display: grid;
             grid-template-rows: minmax(0, 1fr) auto;
+            grid-template-columns: minmax(0, 1fr);
             grid-auto-rows: auto;
             overflow: hidden;
             min-height: 0;
@@ -5178,19 +5179,34 @@ body.dark-mode .wal-set-row input{background:#14141c}
             pointer-events: none;
             z-index: 5;
         }
-        /* ===== 21 计划视图重构（2026-12-22 方案4）：右栏只放「今天怎么吃」+ 底栏横排「每日习惯条」=====
-           约束：日历格子一格不动；数据：食谱 niko_recipe_log_v1（按天分桶，云同步 niko_ 前缀自动纳入 + 本地备份登记），
-           习惯沿用 niko_habits / niko_habit_logs（pdHabitTodayData 同源口径）。 */
-        .pd-recipe { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 14px 12px; display: flex; flex-direction: column; gap: 8px; }
+        /* ===== 21 计划视图重构（2026-12-22 方案4 定稿）：右栏「今天怎么吃」+ 本周报表/补货双页签 + 底栏两行习惯卡 =====
+           约束：日历格子一格不动；底栏容器必须 min-width:0（否则两行卡片/横排内容会把网格列撑宽挤掉周六周日）。
+           数据：niko_recipe_log_v1（按天桶：m 餐 / c 改菜 / sips 总口数 / sipLog 每次口数记录 / p 胶囊）、
+                 niko_recipe_shop_v1（按食谱周分桶的补货勾选）、niko_recipe_archive_v1（按周归档的快照文本）；
+           习惯沿用 niko_habits / niko_habit_logs / pdHabitTodayData，不自造格式。 */
+        .pd-recipe { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 14px 8px; display: flex; flex-direction: column; gap: 6px; }
         .rc-head { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
         .rc-title { font-size: 12.5px; font-weight: 800; color: #1f2937; }
         body.dark-mode .rc-title { color: #e5e7eb; }
-        .rc-stat { margin-left: auto; font-size: 10.5px; color: #8a93a6; font-variant-numeric: tabular-nums; white-space: nowrap; }
+        .rc-stat { margin-left: auto; font-size: 9.5px; color: #8a93a6; font-variant-numeric: tabular-nums; white-space: nowrap; }
         .rc-stat b { color: #059669; font-weight: 800; }
         body.dark-mode .rc-stat b { color: #34d399; }
+        /* 一周 7 天切换条：点哪天，selectedDate 就切到那天（日历/标题/习惯/报表一起跟随） */
+        .rc-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; flex-shrink: 0; }
+        .rc-day { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 4px 0 3px; border-radius: 8px; border: 1px solid #e6e8f0; background: #fff; color: #8a93a6; cursor: pointer; transition: all .12s; line-height: 1.15; font-family: inherit; }
+        .rc-day b { font-size: 10.5px; font-weight: 700; }
+        .rc-day span { font-size: 9.5px; font-variant-numeric: tabular-nums; opacity: .85; }
+        .rc-day:hover { border-color: #cfd5e6; color: #374151; }
+        .rc-day.on { background: rgba(124,92,255,.12); border-color: rgba(124,92,255,.6); color: #6d4fd6; }
+        .rc-day.on span { opacity: 1; }
+        .rc-day.today:not(.on) { border-color: rgba(16,185,129,.5); color: #059669; }
+        body.dark-mode .rc-day { border-color: #383e52; background: #222738; color: #9aa3b8; }
+        body.dark-mode .rc-day:hover { border-color: #4b5675; color: #e5e7eb; }
+        body.dark-mode .rc-day.on { background: rgba(124,92,255,.2); border-color: rgba(124,92,255,.65); color: #c4b5fd; }
+        body.dark-mode .rc-day.today:not(.on) { border-color: rgba(16,185,129,.5); color: #34d399; }
         .rc-meals { display: flex; flex-direction: column; border: 1px solid #e9ebf2; border-radius: 9px; overflow: hidden; background: #fbfbfe; flex-shrink: 0; }
         body.dark-mode .rc-meals { border-color: #313747; background: #1e2333; }
-        .rc-meal { display: flex; align-items: flex-start; gap: 7px; padding: 7px 8px; cursor: pointer; border-bottom: 1px solid #f0f1f6; transition: background .15s; user-select: none; -webkit-user-select: none; }
+        .rc-meal { display: flex; align-items: flex-start; gap: 7px; padding: 6px 8px; cursor: pointer; border-bottom: 1px solid #f0f1f6; transition: background .15s; user-select: none; -webkit-user-select: none; }
         .rc-meal:last-child { border-bottom: none; }
         .rc-meal:hover { background: #f4f5fb; }
         body.dark-mode .rc-meal { border-bottom-color: #2a3042; }
@@ -5199,48 +5215,149 @@ body.dark-mode .wal-set-row input{background:#14141c}
         body.dark-mode .rc-chk { border-color: #4a4a60; }
         .rc-meal.done .rc-chk { background: #10b981; border-color: #10b981; color: #fff; }
         .rc-k { flex: 0 0 28px; font-size: 10.5px; font-weight: 700; color: #8a93a6; padding-top: 1px; }
-        .rc-x { flex: 1; min-width: 0; font-size: 11.5px; line-height: 1.5; color: #374151; word-break: break-word; }
+        .rc-x { flex: 1; min-width: 0; font-size: 11.5px; line-height: 1.45; color: #374151; word-break: break-word; }
         body.dark-mode .rc-x { color: #d5d9e6; }
         .rc-meal.done .rc-x { color: #9aa1b2; text-decoration: line-through; text-decoration-color: rgba(140,148,170,.55); }
-        .rc-water { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
-        .rc-water .lb { font-size: 10.5px; font-weight: 700; color: #8a93a6; white-space: nowrap; }
-        .rc-wdots { display: flex; gap: 4px; }
-        .rc-wdot { width: 17px; height: 20px; border-radius: 3px 3px 6px 6px; border: 1.5px solid #d6d9e6; background: transparent; cursor: pointer; padding: 0; transition: all .12s; }
-        body.dark-mode .rc-wdot { border-color: #454b60; }
-        .rc-wdot:hover { border-color: #38bdf8; }
-        .rc-wdot.on { background: #38bdf8; border-color: #38bdf8; }
-        .rc-wnum { margin-left: auto; font-size: 10px; color: #8a93a6; font-variant-numeric: tabular-nums; white-space: nowrap; }
+        .rc-x[contenteditable="true"] { outline: none; background: #f1f2f8; border-radius: 4px; padding: 0 3px; box-shadow: 0 0 0 1px rgba(124,92,255,.55); text-decoration: none; }
+        body.dark-mode .rc-x[contenteditable="true"] { background: #262c40; }
+        .rc-edit { flex: 0 0 auto; width: 18px; height: 18px; border-radius: 5px; color: #9aa1b2; font-size: 10px; display: inline-flex; align-items: center; justify-content: center; opacity: .45; transition: all .12s; margin-top: 1px; border: none; background: none; cursor: pointer; padding: 0; }
+        .rc-meal:hover .rc-edit { opacity: .9; }
+        .rc-edit:hover { background: #eef1f8; color: #6d4fd6; }
+        body.dark-mode .rc-edit:hover { background: #2b334a; color: #c4b5fd; }
+        /* 喝水：按每次实际喝几口记录，累加折算（1 口≈30ml，目标 50 口≈1500ml） */
+        .rc-water { display: flex; flex-direction: column; gap: 4px; flex-shrink: 0; }
+        .rc-water-top { display: flex; align-items: center; gap: 5px; min-width: 0; }
+        .rc-water .lb { font-size: 10.5px; font-weight: 700; color: #8a93a6; white-space: nowrap; flex-shrink: 0; }
+        .rc-wnum { margin-left: auto; font-size: 9.5px; color: #8a93a6; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .rc-wnum b { color: #0284c7; font-weight: 800; }
+        body.dark-mode .rc-wnum b { color: #38bdf8; }
+        .rc-sipundo { font-family: inherit; font-size: 9px; padding: 1.5px 5px; border-radius: 5px; border: 1px solid #e0ded9; background: #fff; color: #8a93a6; white-space: nowrap; flex-shrink: 0; cursor: pointer; }
+        .rc-sipundo:hover { color: #374151; border-color: #cfd5e6; }
+        .rc-sipundo:disabled { opacity: .35; cursor: default; }
+        body.dark-mode .rc-sipundo { border-color: #383e52; background: #222738; color: #9aa3b8; }
+        .rc-sipbtns { display: flex; gap: 3px; }
+        .rc-sip { flex: 1; height: 21px; border-radius: 5px; border: 1px solid #e0ded9; background: #fff; color: #4b5563; font-family: inherit; font-size: 9.5px; font-weight: 700; padding: 0; cursor: pointer; white-space: nowrap; transition: all .1s; }
+        .rc-sip:hover { border-color: #38bdf8; color: #0284c7; background: rgba(56,189,248,.08); }
+        body.dark-mode .rc-sip { border-color: #383e52; background: #222738; color: #b6bdd0; }
+        body.dark-mode .rc-sip:hover { border-color: #38bdf8; color: #38bdf8; background: rgba(56,189,248,.08); }
+        .rc-wtrack { display: flex; gap: 3px; }
+        .rc-wseg { flex: 1; height: 15px; border-radius: 4px; border: 1.5px solid #d8dbe8; background: transparent; transition: all .12s; }
+        body.dark-mode .rc-wseg { border-color: #454b60; }
+        .rc-wseg.on { background: #38bdf8; border-color: #38bdf8; }
+        .rc-wseg.partial { background: linear-gradient(90deg, #38bdf8 calc(var(--p) * 1%), transparent 0); border-color: #38bdf8; }
+        .rc-water-note { font-size: 9px; color: #9aa1b2; line-height: 1.35; }
         .rc-pills { display: flex; flex-wrap: wrap; gap: 5px; flex-shrink: 0; }
-        .rc-pill { font: inherit; font-size: 10.5px; font-weight: 600; padding: 4px 8px; border-radius: 8px; border: 1px solid #dfe2ee; background: #f7f8fc; color: #6b7280; cursor: pointer; transition: all .12s; }
+        .rc-pill { font-family: inherit; font-size: 10.5px; font-weight: 600; padding: 4px 8px; border-radius: 8px; border: 1px solid #dfe2ee; background: #f7f8fc; color: #6b7280; cursor: pointer; transition: all .12s; }
         body.dark-mode .rc-pill { border-color: #383e52; background: #222738; color: #9aa3b8; }
         .rc-pill:hover { border-color: #10b981; }
         .rc-pill.on { background: rgba(16,185,129,.12); border-color: rgba(16,185,129,.5); color: #059669; }
         body.dark-mode .rc-pill.on { color: #34d399; }
-        .rc-foot { display: flex; align-items: baseline; gap: 5px; font-size: 10px; line-height: 1.55; color: #8a93a6; padding-top: 7px; border-top: 1px dashed #e6e8f0; flex-shrink: 0; }
+        .rc-foot { display: flex; align-items: baseline; gap: 5px; font-size: 10px; line-height: 1.5; color: #8a93a6; padding-top: 6px; border-top: 1px dashed #e6e8f0; flex-shrink: 0; }
         body.dark-mode .rc-foot { border-top-color: #313747; }
         .rc-foot b { color: #374151; }
         body.dark-mode .rc-foot b { color: #e5e7eb; }
         .rc-tip { flex: 1; min-width: 0; word-break: break-word; }
-        /* 底栏「每日习惯条」：横排一行胶囊，不换行，放不下横向滚动 */
-        .plan-habit-bar { border: 1px solid #e8e6e1; background: #faf9f7; border-radius: 12px; padding: 8px 12px; display: flex; align-items: center; gap: 10px; min-width: 0; box-sizing: border-box; }
+
+        /* ===== 21b 右栏下半：本周吃的怎么样 / 本周补货清单（双页签可切换）===== */
+        .rx-extra { flex-shrink: 0; border-top: 1px solid #e9ebf2; padding: 7px 12px 8px; display: flex; flex-direction: column; gap: 5px; background: #fff; }
+        body.dark-mode .rx-extra { border-top-color: #313747; background: #181c2b; }
+        .rx-tabs { display: flex; gap: 4px; background: #f4f5f9; border: 1px solid #e9ebf2; border-radius: 8px; padding: 2px; }
+        body.dark-mode .rx-tabs { background: #1d2233; border-color: #2c3348; }
+        .rx-tab { flex: 1; padding: 4px 6px; border-radius: 6px; font-family: inherit; font-size: 10.5px; font-weight: 700; color: #8a93a6; white-space: nowrap; text-align: center; cursor: pointer; transition: all .12s; border: none; background: none; }
+        .rx-tab.on { background: #fff; color: #1f2937; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+        body.dark-mode .rx-tab.on { background: #262b3e; color: #e5e7eb; }
+        .rx-pane { display: flex; flex-direction: column; gap: 5px; }
+        .rx-pane[hidden] { display: none; }
+        .rx-chips { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
+        .rx-chip { font-size: 9px; padding: 1.5px 5px; border-radius: 5px; border: 1px solid #e6e8f0; background: #fbfbfe; color: #6b7280; white-space: nowrap; }
+        body.dark-mode .rx-chip { border-color: #313747; background: #232a3d; color: #9aa3b8; }
+        .rx-chip b { color: #059669; font-weight: 800; }
+        body.dark-mode .rx-chip b { color: #34d399; }
+        .rx-chart { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; align-items: end; padding-top: 2px; }
+        .rx-col { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
+        .rx-bar { width: 100%; height: 36px; display: flex; align-items: flex-end; background: rgba(56,189,248,.07); border: 1px solid #e6e8f0; border-radius: 4px; overflow: hidden; }
+        body.dark-mode .rx-bar { border-color: #2c3348; }
+        .rx-bar i { display: block; width: 100%; border-radius: 3px 3px 0 0; background: linear-gradient(180deg, #38bdf8, #0ea5e9); }
+        .rx-bar.full i { background: linear-gradient(180deg, #34d399, #10b981); }
+        .rx-wd { font-size: 8.5px; line-height: 1.15; color: #9aa1b2; white-space: nowrap; text-align: center; }
+        .rx-wd.today { color: #6d4fd6; font-weight: 700; }
+        body.dark-mode .rx-wd.today { color: #c4b5fd; }
+        .rx-note { font-size: 9px; color: #9aa1b2; line-height: 1.35; }
+        .rx-actions { display: flex; gap: 5px; align-items: center; }
+        .rx-btn { flex: 1; font-family: inherit; font-size: 10px; font-weight: 700; padding: 4px 6px; border-radius: 7px; border: 1px solid #e0ded9; background: #fff; color: #4b5563; white-space: nowrap; cursor: pointer; transition: all .12s; }
+        .rx-btn:hover { border-color: #7c5cff; color: #6d4fd6; }
+        .rx-btn.ok { border-color: rgba(16,185,129,.45); color: #059669; background: rgba(16,185,129,.08); }
+        body.dark-mode .rx-btn { border-color: #383e52; background: #222738; color: #b6bdd0; }
+        body.dark-mode .rx-btn:hover { border-color: #7c5cff; color: #c4b5fd; }
+        body.dark-mode .rx-btn.ok { border-color: rgba(16,185,129,.45); color: #34d399; background: rgba(16,185,129,.12); }
+        .rx-shop-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 6px; }
+        .rx-shop-item { display: flex; align-items: center; gap: 5px; font-family: inherit; font-size: 10px; color: #374151; background: #fbfbfe; border: 1px solid #e6e8f0; border-radius: 6px; padding: 4px 6px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: all .12s; text-align: left; }
+        body.dark-mode .rx-shop-item { color: #cfd5e4; background: #232a3d; border-color: #313747; }
+        .rx-shop-item i { width: 10px; height: 10px; border-radius: 3px; border: 1.3px solid #cfd3e0; flex-shrink: 0; display: inline-block; }
+        body.dark-mode .rx-shop-item i { border-color: #4a526a; }
+        .rx-shop-item.on { color: #9aa1b2; text-decoration: line-through; }
+        .rx-shop-item.on i { background: #10b981; border-color: #10b981; }
+        /* 给 AI 的周报文本弹层 */
+        .rx-modal-mask { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: none; align-items: center; justify-content: center; z-index: 2000; }
+        .rx-modal-mask.show { display: flex; }
+        .rx-export-box { width: min(560px, 92vw); background: #fff; border: 1px solid #e3e5ef; border-radius: 14px; padding: 14px 16px; box-shadow: 0 16px 50px rgba(0,0,0,.35); display: flex; flex-direction: column; gap: 9px; }
+        body.dark-mode .rx-export-box { background: #181c2b; border-color: #39415a; }
+        .rx-export-box h4 { font-size: 13.5px; font-weight: 800; color: #1f2937; }
+        body.dark-mode .rx-export-box h4 { color: #e5e7eb; }
+        .rx-export-box p { font-size: 11px; color: #8a93a6; line-height: 1.6; }
+        .rx-export-box textarea { width: 100%; height: 300px; resize: vertical; background: #fbfbfe; border: 1px solid #e3e5ef; border-radius: 8px; color: #374151; font: 11px/1.6 ui-monospace, Consolas, monospace; padding: 8px 10px; outline: none; }
+        body.dark-mode .rx-export-box textarea { background: #12151f; border-color: #2c3348; color: #cfd5e4; }
+        .rx-export-foot { display: flex; justify-content: flex-end; gap: 8px; }
+        .rx-export-foot button { font-family: inherit; font-size: 11.5px; font-weight: 700; padding: 6px 12px; border-radius: 8px; border: 1px solid #e0ded9; background: #f7f8fc; color: #374151; cursor: pointer; }
+        .rx-export-foot button.pri { background: #7c5cff; border-color: #7c5cff; color: #fff; }
+        body.dark-mode .rx-export-foot button { border-color: #383e52; background: #232a3d; color: #cfd5e4; }
+
+        /* ===== 21c 底栏「每日习惯」：两行卡片（参考今日习惯卡片排版）===== */
+        .plan-habit-bar { border: 1px solid #e8e6e1; background: #faf9f7; border-radius: 12px; padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 8px; min-width: 0; box-sizing: border-box; }
         body.dark-mode .plan-habit-bar { background: #20202e; border-color: #333345; }
-        .phb-head { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; white-space: nowrap; }
-        .phb-title { font-size: 12px; font-weight: 800; color: #1f2937; }
+        .phb-head { display: flex; align-items: center; gap: 7px; min-width: 0; }
+        .phb-title { font-size: 12.5px; font-weight: 800; color: #1f2937; }
         body.dark-mode .phb-title { color: #e5e7eb; }
-        .phb-num { font-size: 11px; font-weight: 800; font-variant-numeric: tabular-nums; color: #10b981; }
+        .phb-num { font-size: 11px; font-weight: 800; font-variant-numeric: tabular-nums; color: #10b981; flex-shrink: 0; }
         .phb-num.partial { color: #f59e0b; }
-        .phb-list { flex: 1; min-width: 0; display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; padding-bottom: 1px; }
-        .phb-list::-webkit-scrollbar { height: 4px; }
-        .phb-list::-webkit-scrollbar-thumb { background: rgba(128,138,158,.35); border-radius: 2px; }
-        .phb-pill { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 5px; font: inherit; font-size: 11.5px; font-weight: 600; padding: 5px 10px; border-radius: 999px; border: 1px solid #dfe2ee; background: #fff; color: #4b5563; cursor: pointer; transition: all .12s; white-space: nowrap; user-select: none; -webkit-user-select: none; }
-        body.dark-mode .phb-pill { background: #262b3c; border-color: #383e52; color: #b6bdd0; }
-        .phb-pill:hover { border-color: #10b981; }
-        .phb-pill .ck { font-size: 10px; line-height: 1; color: transparent; }
-        .phb-pill.done { background: rgba(16,185,129,.12); border-color: rgba(16,185,129,.55); color: #047857; }
-        body.dark-mode .phb-pill.done { color: #34d399; }
-        .phb-pill.done .ck { color: #10b981; }
+        .phb-hint { font-size: 10px; color: #9aa1b2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .phb-head .right { margin-left: auto; font-size: 10px; color: #9aa1b2; white-space: nowrap; display: flex; gap: 8px; align-items: center; flex-shrink: 0; }
+        .phb-link { font-family: inherit; font-size: 10px; color: #6d4fd6; background: none; border: none; cursor: pointer; padding: 0; }
+        .phb-link:hover { text-decoration: underline; }
+        body.dark-mode .phb-link { color: #a78bfa; }
+        .phb-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; min-width: 0; }
+        .phb-card { height: 66px; min-width: 0; border: 1px solid #e6e8f0; border-radius: 9px; background: #fff; padding: 7px 9px 6px; display: flex; flex-direction: column; justify-content: space-between; cursor: pointer; transition: border-color .15s, background .15s, transform .12s; text-align: left; font-family: inherit; color: inherit; }
+        .phb-card:hover { border-color: #cfd5e6; background: #f8f9fc; }
+        .phb-card:active { transform: scale(.992); }
+        .phb-card.done { background: rgba(16,185,129,.08); border-color: rgba(16,185,129,.45); }
+        body.dark-mode .phb-card { border-color: #313747; background: #232838; }
+        body.dark-mode .phb-card:hover { border-color: #4b5675; background: #282e42; }
+        body.dark-mode .phb-card.done { background: rgba(16,185,129,.12); border-color: rgba(16,185,129,.45); }
+        .phb-top { display: flex; align-items: center; gap: 6px; min-width: 0; }
+        .phb-ico { width: 22px; height: 22px; border-radius: 7px; background: #f1f2f8; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; flex-shrink: 0; }
+        body.dark-mode .phb-ico { background: rgba(255,255,255,.06); }
+        .phb-card.done .phb-ico { background: rgba(16,185,129,.18); }
+        .phb-name { flex: 1; min-width: 0; font-size: 11.5px; font-weight: 700; color: #1f2937; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        body.dark-mode .phb-name { color: #e5e7eb; }
+        .phb-card.done .phb-name { color: #059669; }
+        body.dark-mode .phb-card.done .phb-name { color: #a7f3d0; }
+        .phb-prog { font-size: 10px; color: #8a93a6; font-variant-numeric: tabular-nums; flex-shrink: 0; }
+        .phb-ck { width: 16px; height: 16px; border-radius: 50%; border: 1.6px solid #cfd3e0; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 9px; line-height: 1; color: transparent; transition: all .12s; }
+        body.dark-mode .phb-ck { border-color: #4a4a60; }
+        .phb-card.done .phb-ck { background: #10b981; border-color: #10b981; color: #fff; }
+        .phb-bot { display: flex; align-items: center; gap: 4px; min-width: 0; min-height: 17px; }
+        .phb-chip { font-size: 9px; line-height: 15px; padding: 0 4px; border-radius: 4px; white-space: nowrap; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+        .phb-chip.mk { border: 1px dashed #e3c893; color: #a57326; background: #fffaf0; }
+        body.dark-mode .phb-chip.mk { border-color: #5b4b2c; color: #d9b06a; background: rgba(245,158,11,.08); }
+        .phb-chip.rew { border: 1px solid rgba(16,185,129,.35); color: #059669; background: #effaf5; }
+        body.dark-mode .phb-chip.rew { border-color: rgba(16,185,129,.3); color: #34d399; background: rgba(16,185,129,.08); }
+        .phb-dots { margin-left: auto; display: inline-flex; gap: 3px; align-items: center; flex-shrink: 0; }
+        .phb-dot { width: 4px; height: 4px; border-radius: 50%; background: rgba(0,0,0,.14); }
+        body.dark-mode .phb-dot { background: rgba(255,255,255,.15); }
+        .phb-dot.on { background: #10b981; }
+        .phb-dot.today { box-shadow: 0 0 0 1.5px rgba(124,92,255,.55); }
         /* ===== 本周副本 · 进度墙容器（2026-10-30 精简：日历下方的随手捕获区已移除） ===== */
-        .plan-wall-wrap { padding: 8px 2px 2px; display: flex; flex-direction: column; gap: 8px; }
+        .plan-wall-wrap { padding: 8px 2px 2px; display: flex; flex-direction: column; gap: 8px; min-width: 0; overflow: hidden; }
         /* v2.17 手机端隐藏该区域（2026-09-07 用户反馈：很挡视野，手机上没啥用） */
         @media (max-width: 768px) { .plan-wall-wrap { display: none !important; } }
         /* ===== 本周副本 · RPG 进度墙（中和版） ===== */
@@ -14511,8 +14628,16 @@ body.dark-mode .lbak-err { color: #fca5a5; }
                         <button class="btn-small danger" onclick="batchDelete()">🗑 删除</button>
                         <button class="btn-small danger" id="batchSeriesBtn" onclick="batchDeleteSeries()" style="display:none;" title="连带删除选中任务所属的整个重复系列">🗑 整个系列</button>
                     </div>
-                    <!-- 2026-12-22 方案4：右栏主体 =「今天怎么吃」食谱块（原当天任务列表 / 回看摘要 / 习惯折叠块已移出右栏） -->
+                    <!-- 2026-12-22 方案4 定稿：右栏主体 =「今天怎么吃」食谱块 + 下半「本周吃的怎么样 / 本周补货清单」双页签（原当天任务列表 / 回看摘要 / 习惯折叠块已移出右栏） -->
                     <div class="pd-recipe" id="pdRecipeBlock"></div>
+                    <div class="rx-extra" id="rxExtraBlock">
+                        <div class="rx-tabs">
+                            <button type="button" class="rx-tab on" id="rxTabReport" onclick="recipeSwitchExtraTab('report')">📊 本周吃的怎么样</button>
+                            <button type="button" class="rx-tab" id="rxTabShop" onclick="recipeSwitchExtraTab('shop')">🛒 本周补货清单</button>
+                        </div>
+                        <div class="rx-pane" id="rxPaneReport"></div>
+                        <div class="rx-pane" id="rxPaneShop" hidden></div>
+                    </div>
                 </div>
                 <div id="detailPanelHandle" class="detail-panel-handle" onclick="toggleDayDetailPanel()" title="展开右侧「当天任务」栏">详情</div>
                 <div id="boardWrapper" style="display:none;flex:1;overflow:hidden;">
@@ -14894,6 +15019,19 @@ body.dark-mode .lbak-err { color: #fca5a5; }
             </div>
             <div class="modal-footer">
                 <button class="btn" onclick="closeTimeAudit()">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2026-12-22 方案4：给 AI 的饮食周报文本弹层（归档快照 / 当周汇总共用） -->
+    <div class="rx-modal-mask" id="rxExportMask" onclick="if(event.target===this)closeRecipeExportModal()">
+        <div class="rx-export-box">
+            <h4 id="rxExportTitle">给 AI 的周报文本</h4>
+            <p>把这一周实际吃的（含临时改的菜）、喝水口数（按 30ml/口折算）、4 项胶囊、纤维目标汇总成一段纯文字；复制粘贴给 AI 就能问营养建议。</p>
+            <textarea id="rxExportText" readonly></textarea>
+            <div class="rx-export-foot">
+                <button type="button" onclick="closeRecipeExportModal()">关闭</button>
+                <button type="button" class="pri" id="rxExportCopyBtn" onclick="copyRecipeExportText()">复制文本</button>
             </div>
         </div>
     </div>
@@ -24363,11 +24501,18 @@ function renderDayDetail() {
             document.getElementById('detailDateTitle').textContent = `${selectedDate.getFullYear()}年${selectedDate.getMonth()+1}月${selectedDate.getDate()}日 ${weekdays[selectedDate.getDay()]}${isSameDay(selectedDate, new Date()) ? ' · 今天' : ''}`;
             // 渲染前重读 localStorage（食谱/习惯都在各自渲染函数里走 safeStorage.get）
             try { renderRecipeBlock(); } catch (e) { console.warn('[21] 食谱块渲染失败', e); }
-            try { renderPlanHabitBar(); } catch (e) { console.warn('[21] 底栏习惯条渲染失败', e); }
+            try { renderRecipeExtra(); } catch (e) { console.warn('[21] 食谱下半渲染失败', e); }
+            try { renderPlanHabitBar(); } catch (e) { console.warn('[21] 底栏习惯卡渲染失败', e); }
         }
 
-        /* ===== 21 计划视图重构（2026-12-22 方案4）：右栏「今天怎么吃」食谱块 + 底栏「每日习惯条」===== */
+        /* ===== 21 计划视图重构（2026-12-22 方案4 定稿）：右栏食谱块（7 天切换 / 餐行可改 / 按口记水）+ 本周报表/补货双页签 + 底栏两行习惯卡 ===== */
         const NIKO_RECIPE_KEY = 'niko_recipe_log_v1';
+        const NIKO_RECIPE_SHOP_KEY = 'niko_recipe_shop_v1';
+        const NIKO_RECIPE_ARCHIVE_KEY = 'niko_recipe_archive_v1';
+        const NIKO_RECIPE_SIP_ML = 30;            // 一口 ≈ 30ml
+        const NIKO_RECIPE_WATER_GOAL = 50;        // 目标 50 口 ≈ 1500ml
+        const NIKO_RECIPE_WEEK_CN = ['一', '二', '三', '四', '五', '六', '日'];
+        const NIKO_RECIPE_SHOP_ITEMS = ['鸡蛋', '无糖豆浆', '燕麦片', '原味巴旦木', '西梅干', '无糖酸奶', '青菜 / 时蔬', '豆腐 / 豆腐脑', '水果（苹果/橙子/猕猴桃）', '蒸蛋 / 卤蛋'];
         const NIKO_RECIPE_DAYS = [
             { name: '周一', fiber: 20, tip: '从今天起：早餐加一杯热水冲的纯燕麦片', meals: [
                 ['早', '2 个水煮蛋 + 无糖豆浆 1 杯 · 燕麦片 40g 热水冲'],
@@ -24420,24 +24565,36 @@ function renderDayDetail() {
             ]}
         ];
         const NIKO_RECIPE_PILLS = ['蔬菜 2 份', '水果 1 份', '饭后走 10 分', '如厕 ≤10 分'];
+        let nikoRecipeExtraTab = 'report';
+        let _recipeEditing = false;
 
-        // 读取整份日志（每次现读 localStorage，避免云同步后内存旧值）
+        /* ---------- 数据读写 ---------- */
+        // 每次现读 localStorage，避免云同步拉取后内存旧值覆盖
         function recipeLogAll() {
             try { const v = safeStorage.get(NIKO_RECIPE_KEY, {}); return (v && typeof v === 'object' && !Array.isArray(v)) ? v : {}; } catch (e) { return {}; }
         }
-        // 取某天桶：{'YYYY-MM-DD':{m:{0:1},w:2,p:{0:1}}}
+        // 桶结构：{ m:{餐idx:1}, c:{餐idx:'改过的文字'}, sips:总口数, sipLog:[{t:'HH:MM',n:口数}], p:{胶囊idx:1} }
+        // 兼容第一版 `w`（7 格×250ml 水壶）：读时按 30ml/口折算成口数；保存时不再写 w
+        function recipeNormBucket(raw) {
+            const d = (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
+            const m = (d.m && typeof d.m === 'object') ? d.m : {};
+            const p = (d.p && typeof d.p === 'object') ? d.p : {};
+            const c = (d.c && typeof d.c === 'object') ? d.c : {};
+            const sipLog = Array.isArray(d.sipLog) ? d.sipLog : [];
+            let sips;
+            if (d.sips !== undefined && d.sips !== null) sips = Math.max(0, Number(d.sips) || 0);
+            else if (d.w) sips = Math.round((Number(d.w) || 0) * 250 / NIKO_RECIPE_SIP_ML);
+            else sips = 0;
+            return { m: Object.assign({}, m), p: Object.assign({}, p), c: Object.assign({}, c), sips: sips, sipLog: sipLog.slice() };
+        }
         function recipeDayLog(dateStr) {
             const all = recipeLogAll();
-            let d = all[dateStr];
-            if (!d || typeof d !== 'object') d = {};
-            if (!d.m || typeof d.m !== 'object') d.m = {};
-            if (!d.p || typeof d.p !== 'object') d.p = {};
-            d.w = Math.max(0, Math.min(7, Number(d.w) || 0));
-            return d;
+            return recipeNormBucket(all[dateStr]);
         }
         function recipeSaveDay(dateStr, dayLog) {
             const all = recipeLogAll();
-            all[dateStr] = dayLog;
+            const clean = recipeNormBucket(dayLog);
+            all[dateStr] = clean;
             safeStorage.set(NIKO_RECIPE_KEY, all);
         }
         function recipeDayIdx(dateStr) {
@@ -24445,61 +24602,166 @@ function renderDayDetail() {
             const dt = new Date(+p[0], +p[1] - 1, +p[2]);
             return (dt.getDay() + 6) % 7;   // 周一 = 0
         }
+        function recipeShiftDate(dateStr, delta) {
+            const p = String(dateStr).split('-');
+            const dt = new Date(+p[0], +p[1] - 1, +p[2] + delta);
+            return formatDate(dt);
+        }
+        function recipeWeekMon(dateStr) { return recipeShiftDate(dateStr, -recipeDayIdx(dateStr)); }   // 食谱周按周一~周日
+        function recipeNowHM() {
+            const now = new Date();
+            return String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+        }
+        function recipeRefresh() {
+            try { renderRecipeBlock(); } catch (e) { console.warn('[21] 食谱块渲染失败', e); }
+            try { renderRecipeExtra(); } catch (e) { console.warn('[21] 食谱下半渲染失败', e); }
+        }
+
+        /* ---------- 食谱交互 ---------- */
+        function recipePickDay(dateStr) {
+            const p = String(dateStr).split('-');
+            if (p.length !== 3) return;
+            selectedDate = new Date(+p[0], +p[1] - 1, +p[2]);
+            render();
+        }
         function recipeToggleMeal(i) {
+            if (_recipeEditing) return;
             const ds = formatDate(selectedDate);
             const lg = recipeDayLog(ds);
             if (lg.m[i]) delete lg.m[i]; else lg.m[i] = 1;
             recipeSaveDay(ds, lg);
-            renderRecipeBlock();
+            recipeRefresh();
         }
-        function recipeSetWater(n) {
+        // 点铅笔 → 原位改字：回车/失焦保存（存在当天桶 c[i]，只影响这一天），Esc 取消
+        function recipeStartEditMeal(i, btn) {
+            if (_recipeEditing) return;
+            const row = btn && btn.closest ? btn.closest('.rc-meal') : null;
+            if (!row) return;
+            const x = row.querySelector('.rc-x');
+            if (!x || x.getAttribute('contenteditable') === 'true') return;
+            const ds = formatDate(selectedDate);
+            const oldText = x.textContent;
+            _recipeEditing = true;
+            x.setAttribute('contenteditable', 'true');
+            x.focus();
+            try {
+                const rng = document.createRange(); rng.selectNodeContents(x);
+                const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(rng);
+            } catch (e) {}
+            let finished = false;
+            const finish = (commit) => {
+                if (finished) return;
+                finished = true; _recipeEditing = false;
+                x.removeAttribute('contenteditable');
+                const v = (x.textContent || '').trim();
+                const defText = NIKO_RECIPE_DAYS[recipeDayIdx(ds)].meals[i][1];
+                if (commit && v) {
+                    const lg = recipeDayLog(ds);
+                    if (v === defText) delete lg.c[i]; else lg.c[i] = v;
+                    recipeSaveDay(ds, lg);
+                } else if (!commit) {
+                    x.textContent = oldText;
+                }
+                recipeRefresh();
+            };
+            const onKey = (ev) => {
+                if (ev.key === 'Enter') { ev.preventDefault(); x.removeEventListener('keydown', onKey); finish(true); }
+                else if (ev.key === 'Escape') { ev.preventDefault(); x.removeEventListener('keydown', onKey); finish(false); }
+            };
+            x.addEventListener('keydown', onKey);
+            x.addEventListener('blur', () => { x.removeEventListener('keydown', onKey); finish(true); }, { once: true });
+        }
+        function recipeAddSips(n) {
+            const add = Math.max(1, parseInt(n, 10) || 1);
             const ds = formatDate(selectedDate);
             const lg = recipeDayLog(ds);
-            // 点第 N 格 = N 壶；再点当前格 = 减一
-            lg.w = (n === lg.w) ? n - 1 : n;
-            if (lg.w < 0) lg.w = 0;
-            if (lg.w > 7) lg.w = 7;
+            lg.sips = Math.max(0, Number(lg.sips) || 0) + add;
+            lg.sipLog.push({ t: recipeNowHM(), n: add });
             recipeSaveDay(ds, lg);
-            renderRecipeBlock();
+            recipeRefresh();
+        }
+        function recipeUndoLastSip() {
+            const ds = formatDate(selectedDate);
+            const lg = recipeDayLog(ds);
+            if (!lg.sipLog.length) {
+                if (typeof showToast === 'function') showToast('还没有可撤回的喝水记录');
+                return;
+            }
+            const last = lg.sipLog.pop();
+            lg.sips = Math.max(0, (Number(lg.sips) || 0) - (Number(last.n) || 0));
+            recipeSaveDay(ds, lg);
+            recipeRefresh();
         }
         function recipeTogglePill(i) {
             const ds = formatDate(selectedDate);
             const lg = recipeDayLog(ds);
             if (lg.p[i]) delete lg.p[i]; else lg.p[i] = 1;
             recipeSaveDay(ds, lg);
-            renderRecipeBlock();
+            recipeRefresh();
         }
+
         function renderRecipeBlock() {
             const box = document.getElementById('pdRecipeBlock');
             if (!box) return;
             const ds = formatDate(selectedDate);
-            const day = NIKO_RECIPE_DAYS[recipeDayIdx(ds)];
-            const lg = recipeDayLog(ds);   // 切日期重读 localStorage 再渲染
-            const mealDoneN = day.meals.filter((m, i) => lg.m[i]).length;
+            const today = formatDate(new Date());
+            const curIdx = recipeDayIdx(ds);
+            const mon = recipeWeekMon(ds);
+            const day = NIKO_RECIPE_DAYS[curIdx];
+            const lg = recipeDayLog(ds);   // 渲染前现读 localStorage
+            const sips = Math.max(0, Number(lg.sips) || 0);
+            const sipLog = Array.isArray(lg.sipLog) ? lg.sipLog : [];
+            const mealDoneN = day.meals.reduce((n, m, i) => n + (lg.m[i] ? 1 : 0), 0);
+
+            // 一周 7 天切换条（周一~周日；点哪天 = 选中那天）
+            let weekHtml = '';
+            for (let i = 0; i < 7; i++) {
+                const wds = recipeShiftDate(mon, i);
+                const wp = wds.split('-');
+                weekHtml += `<button type="button" class="rc-day${i === curIdx ? ' on' : ''}${wds === today ? ' today' : ''}" onclick="recipePickDay('${wds}')" title="周${NIKO_RECIPE_WEEK_CN[i]} · ${+wp[1]}月${+wp[2]}日"><b>${NIKO_RECIPE_WEEK_CN[i]}</b><span>${+wp[2]}</span></button>`;
+            }
             const mealsHtml = day.meals.map((m, i) => {
                 const done = !!lg.m[i];
-                return `<div class="rc-meal${done ? ' done' : ''}" onclick="recipeToggleMeal(${i})" title="${done ? '再点取消' : '点一下 = 吃了'}">
-                    <span class="rc-chk">✓</span><span class="rc-k">${escapeHtml(m[0])}</span><span class="rc-x">${escapeHtml(m[1])}</span>
+                const txt = (lg.c && lg.c[i]) ? lg.c[i] : m[1];
+                return `<div class="rc-meal${done ? ' done' : ''}" onclick="if(event.target.closest('.rc-edit')||event.target.isContentEditable) return; recipeToggleMeal(${i})" title="${done ? '再点取消' : '点一下 = 吃了；点右边铅笔可改菜'}">
+                    <span class="rc-chk">✓</span><span class="rc-k">${escapeHtml(m[0])}</span><span class="rc-x">${escapeHtml(txt)}</span>
+                    <button type="button" class="rc-edit" onclick="event.stopPropagation(); recipeStartEditMeal(${i}, this)" title="改这一项（没有猕猴桃就换成别的）">✎</button>
                 </div>`;
             }).join('');
-            let dotsHtml = '';
-            for (let i = 0; i < 7; i++) {
-                dotsHtml += `<button type="button" class="rc-wdot${i < lg.w ? ' on' : ''}" onclick="recipeSetWater(${i + 1})" title="第 ${i + 1} 格 · ${(i + 1) * 250}ml（点当前格减一）"></button>`;
+
+            // 喝水 10 格 = 50 口（每格 5 口 = 150ml）；支持不满格进度
+            let segsHtml = '';
+            for (let i = 0; i < 10; i++) {
+                const lo = i * 5, hi = (i + 1) * 5;
+                const cls = sips >= hi ? ' on' : (sips > lo ? ' partial' : '');
+                const pp = (sips > lo && sips < hi) ? Math.round((sips - lo) / 5 * 100) : 0;
+                segsHtml += `<span class="rc-wseg${cls}" style="--p:${pp}" title="${(i + 1) * 5} 口（约 ${(i + 1) * 5 * NIKO_RECIPE_SIP_ML}ml）"></span>`;
+            }
+            let sipBtnsHtml = '';
+            for (let n = 1; n <= 6; n++) {
+                sipBtnsHtml += `<button type="button" class="rc-sip" onclick="recipeAddSips(${n})" title="这次喝了 ${n} 口（约 ${n * NIKO_RECIPE_SIP_ML}ml）">+${n}口</button>`;
             }
             const pillsHtml = NIKO_RECIPE_PILLS.map((t, i) => {
                 const on = !!lg.p[i];
                 return `<button type="button" class="rc-pill${on ? ' on' : ''}" onclick="recipeTogglePill(${i})">${on ? '✓ ' : ''}${escapeHtml(t)}</button>`;
             }).join('');
+            const goalMl = NIKO_RECIPE_WATER_GOAL * NIKO_RECIPE_SIP_ML;
             box.innerHTML = `
                 <div class="rc-head">
                     <span class="rc-title">🍚 今天怎么吃</span>
-                    <span class="rc-stat">💧<b>${lg.w}</b>/7 · 吃 <b>${mealDoneN}</b>/5</span>
+                    <span class="rc-stat">💧<b>${sips}</b>/${NIKO_RECIPE_WATER_GOAL}口 · 吃 <b>${mealDoneN}</b>/5</span>
                 </div>
+                <div class="rc-week">${weekHtml}</div>
                 <div class="rc-meals">${mealsHtml}</div>
                 <div class="rc-water">
-                    <span class="lb">💧 喝水</span>
-                    <div class="rc-wdots">${dotsHtml}</div>
-                    <span class="rc-wnum">${lg.w}/7 壶 · ${lg.w * 250}ml</span>
+                    <div class="rc-water-top">
+                        <span class="lb">💧 喝水</span>
+                        <span class="rc-wnum"><b>${sips}</b> 口 ≈ ${sips * NIKO_RECIPE_SIP_ML}ml / 目标 ${NIKO_RECIPE_WATER_GOAL} 口(${goalMl}ml)${sipLog.length ? ' · ' + sipLog.length + ' 次' : ''}</span>
+                        <button type="button" class="rc-sipundo" onclick="recipeUndoLastSip()" ${sipLog.length ? '' : 'disabled'} title="撤回上一次记录">↩ 撤回</button>
+                    </div>
+                    <div class="rc-sipbtns">${sipBtnsHtml}</div>
+                    <div class="rc-wtrack">${segsHtml}</div>
+                    <div class="rc-water-note">每次喝几口就点几口（1 口≈${NIKO_RECIPE_SIP_ML}ml），自动累加到当天总额度</div>
                 </div>
                 <div class="rc-pills">${pillsHtml}</div>
                 <div class="rc-foot">
@@ -24508,7 +24770,184 @@ function renderDayDetail() {
                 </div>`;
         }
 
-        // 底栏「每日习惯条」：复用 pdHabitTodayData 与现有 niko_habits / niko_habit_logs，不自造存储格式
+        /* ---------- 本周吃的怎么样 / 本周补货清单 ---------- */
+        function recipeWeekSummary(mon) {
+            const all = recipeLogAll();
+            const days = [];
+            let fullN = 0, recN = 0, waterSum = 0, pillsSum = 0, mealsSum = 0;
+            for (let i = 0; i < 7; i++) {
+                const ds = recipeShiftDate(mon, i);
+                const idx = recipeDayIdx(ds);
+                const day = NIKO_RECIPE_DAYS[idx];
+                const b = recipeNormBucket(all[ds]);
+                const meals = day.meals.reduce((n, m, k) => n + (b.m[k] ? 1 : 0), 0);
+                const pills = NIKO_RECIPE_PILLS.reduce((n, t, k) => n + (b.p[k] ? 1 : 0), 0);
+                const sips = b.sips;
+                const full = meals === 5 && sips >= NIKO_RECIPE_WATER_GOAL && pills === 4;
+                const recorded = Object.keys(b.m).length > 0 || sips > 0 || Object.keys(b.p).length > 0 || Object.keys(b.c).length > 0;
+                const score = Math.round((meals / 5 * 0.4 + Math.min(1, sips / NIKO_RECIPE_WATER_GOAL) * 0.35 + pills / 4 * 0.25) * 100);
+                days.push({ date: ds, idx: idx, day: day, m: b.m, p: b.p, c: b.c, sips: sips, sipLog: b.sipLog, meals: meals, pills: pills, ml: sips * NIKO_RECIPE_SIP_ML, score: score, full: full, recorded: recorded });
+                if (recorded) { recN++; waterSum += sips; pillsSum += pills; mealsSum += meals; }
+                if (full) fullN++;
+            }
+            return {
+                mon: mon, days: days, fullN: fullN, recN: recN, pillsSum: pillsSum, mealsSum: mealsSum,
+                avgWater: recN ? Math.round(waterSum / recN * 10) / 10 : 0,
+                avgMl: recN ? Math.round(waterSum / recN * NIKO_RECIPE_SIP_ML) : 0
+            };
+        }
+        function recipeArchiveAll() {
+            try { const v = safeStorage.get(NIKO_RECIPE_ARCHIVE_KEY, {}); return (v && typeof v === 'object' && !Array.isArray(v)) ? v : {}; } catch (e) { return {}; }
+        }
+        function recipeShopAll() {
+            try { const v = safeStorage.get(NIKO_RECIPE_SHOP_KEY, {}); return (v && typeof v === 'object' && !Array.isArray(v)) ? v : {}; } catch (e) { return {}; }
+        }
+        function recipeBuildWeekText(mon) {
+            const su = recipeWeekSummary(mon);
+            const lines = [];
+            lines.push('【我这一周的饮食记录】' + su.mon + ' ~ ' + recipeShiftDate(mon, 6) + '（按周一~周日）');
+            lines.push('');
+            for (let i = 0; i < 7; i++) {
+                const d = su.days[i];
+                const parts = [];
+                d.day.meals.forEach((m, idx) => {
+                    const txt = (d.c && d.c[idx]) ? d.c[idx] : m[1];
+                    parts.push(m[0] + '：' + (d.m[idx] ? txt : '（没吃 / 没记）'));
+                });
+                const pillTxt = NIKO_RECIPE_PILLS.map((t, idx) => t + (d.p[idx] ? '✓' : '✗')).join('，');
+                const sipTimes = d.sipLog && d.sipLog.length
+                    ? '；分 ' + d.sipLog.length + ' 次：' + d.sipLog.map(x => (x.t || '') + ' ' + (x.n || 0) + '口').join('、')
+                    : '';
+                lines.push('周' + NIKO_RECIPE_WEEK_CN[i] + ' ' + d.date.slice(5).replace('-', '/') + '：' + parts.join('；')
+                    + ' ｜ 喝水 ' + d.sips + '/' + NIKO_RECIPE_WATER_GOAL + ' 口（约 ' + d.ml + 'ml' + sipTimes + '）'
+                    + ' ｜ 胶囊：' + pillTxt + ' ｜ 当天纤维目标 ≈' + d.day.fiber + 'g'
+                    + ' ｜ 当日重点：' + d.day.tip);
+            }
+            lines.push('');
+            lines.push('本周小结：全达成 ' + su.fullN + '/7 天；已记录 ' + su.recN + ' 天；平均喝水 ' + su.avgWater + ' 口/天（约 ' + su.avgMl + 'ml/天，1 口≈' + NIKO_RECIPE_SIP_ML + 'ml，目标 ' + NIKO_RECIPE_WATER_GOAL + ' 口/' + (NIKO_RECIPE_WATER_GOAL * NIKO_RECIPE_SIP_ML) + 'ml）；餐合计 ' + su.mealsSum + '/35；4 项胶囊合计 ' + su.pillsSum + '/28。');
+            lines.push('（说明：喝水按每次实际喝几口累加，再按 1 口≈' + NIKO_RECIPE_SIP_ML + 'ml 折算；胶囊为蔬菜 2 份 / 水果 1 份 / 饭后走 10 分 / 如厕 ≤10 分；菜单以家常外卖、食堂、蒸菜馆为主，少辣少油不喝汤。）');
+            lines.push('请根据这份一周记录，帮我：1) 指出营养搭配上的缺口和偏科；2) 给下周可执行的调整建议（具体到早/午/晚怎么点、加什么）；3）不用给我诊断，只需饮食建议。');
+            return lines.join('\n');
+        }
+        function renderRecipeExtra() {
+            const paneR = document.getElementById('rxPaneReport');
+            const paneS = document.getElementById('rxPaneShop');
+            if (!paneR || !paneS) return;
+            const tabR = document.getElementById('rxTabReport'), tabS = document.getElementById('rxTabShop');
+            if (tabR) tabR.classList.toggle('on', nikoRecipeExtraTab === 'report');
+            if (tabS) tabS.classList.toggle('on', nikoRecipeExtraTab === 'shop');
+            paneR.hidden = nikoRecipeExtraTab !== 'report';
+            paneS.hidden = nikoRecipeExtraTab !== 'shop';
+
+            const ds = formatDate(selectedDate);
+            const today = formatDate(new Date());
+            const mon = recipeWeekMon(ds);
+            const su = recipeWeekSummary(mon);
+
+            // —— 本周吃的怎么样 ——
+            let bars = '';
+            su.days.forEach(d => {
+                const p = d.date.slice(5).replace('-', '/');
+                bars += `<div class="rx-col"><div class="rx-bar${d.full ? ' full' : ''}" title="周${NIKO_RECIPE_WEEK_CN[d.idx]} ${p}：达成 ${d.score}%（餐 ${d.meals}/5 · 水 ${d.sips}/${NIKO_RECIPE_WATER_GOAL}口 · 胶囊 ${d.pills}/4）"><i style="height:${d.score}%"></i></div><span class="rx-wd${d.date === today ? ' today' : ''}">${NIKO_RECIPE_WEEK_CN[d.idx]}<br>${+d.date.split('-')[2]}</span></div>`;
+            });
+            const arch = recipeArchiveAll()[mon];
+            paneR.innerHTML = `
+                <div class="rx-chips">
+                    <span class="rx-chip">全达成 <b>${su.fullN}</b>/7</span>
+                    <span class="rx-chip">均水 <b>${su.avgWater}</b> 口</span>
+                    <span class="rx-chip">胶囊 <b>${su.pillsSum}</b>/28</span>
+                    <span class="rx-chip">记录 <b>${su.recN}</b> 天</span>
+                </div>
+                <div class="rx-chart">${bars}</div>
+                <div class="rx-note">柱高=当天达成度（餐40%·水35%·胶囊25%），绿色=全达成。</div>
+                <div class="rx-actions">
+                    <button type="button" class="rx-btn" onclick="openRecipeExportModal()">📋 复制给 AI 看</button>
+                    ${arch
+                        ? `<button type="button" class="rx-btn ok" onclick="recipeViewArchive()">✓ 已归档 · 查看</button>`
+                        : `<button type="button" class="rx-btn" onclick="recipeArchiveWeek()">🗄 归档本周</button>`}
+                </div>`;
+
+            // —— 本周补货清单 ——
+            const wkShop = recipeShopAll()[mon] || {};
+            const boughtN = NIKO_RECIPE_SHOP_ITEMS.reduce((n, name, i) => n + (wkShop[i] ? 1 : 0), 0);
+            const shopHtml = NIKO_RECIPE_SHOP_ITEMS.map((name, i) => {
+                const on = !!wkShop[i];
+                return `<button type="button" class="rx-shop-item${on ? ' on' : ''}" onclick="recipeToggleShop(${i})" title="${on ? '点一下 = 还没买' : '点一下 = 已买'}"><i></i><span>${escapeHtml(name)}</span></button>`;
+            }).join('');
+            paneS.innerHTML = `
+                <div class="rx-chips">
+                    <span class="rx-chip">本周要补的</span>
+                    <span class="rx-chip">已买 <b>${boughtN}</b>/${NIKO_RECIPE_SHOP_ITEMS.length}</span>
+                    <span class="rx-chip" style="margin-left:auto">从 7 天菜单汇总</span>
+                </div>
+                <div class="rx-shop-grid">${shopHtml}</div>
+                <div class="rx-note">勾掉 = 已买，没勾的留在本周继续提醒；按食谱周（周一~周日）分桶保存，下周自动从零开始。</div>`;
+        }
+        function recipeSwitchExtraTab(tab) {
+            nikoRecipeExtraTab = (tab === 'shop') ? 'shop' : 'report';
+            renderRecipeExtra();
+        }
+        function recipeToggleShop(i) {
+            const mon = recipeWeekMon(formatDate(selectedDate));
+            const all = recipeShopAll();
+            const wk = (all[mon] && typeof all[mon] === 'object') ? Object.assign({}, all[mon]) : {};
+            if (wk[i]) delete wk[i]; else wk[i] = 1;
+            all[mon] = wk;
+            safeStorage.set(NIKO_RECIPE_SHOP_KEY, all);
+            renderRecipeExtra();
+        }
+        function recipeArchiveWeek() {
+            const mon = recipeWeekMon(formatDate(selectedDate));
+            const all = recipeArchiveAll();
+            if (all[mon]) { recipeViewArchive(); return; }
+            const su = recipeWeekSummary(mon);
+            all[mon] = {
+                createdAt: new Date().toISOString(),
+                weekStart: mon,
+                weekEnd: recipeShiftDate(mon, 6),
+                summary: { fullN: su.fullN, recN: su.recN, avgWater: su.avgWater, avgMl: su.avgMl, pillsSum: su.pillsSum, mealsSum: su.mealsSum },
+                text: recipeBuildWeekText(mon)
+            };
+            safeStorage.set(NIKO_RECIPE_ARCHIVE_KEY, all);
+            if (typeof showToast === 'function') showToast('已归档本周饮食记录（' + mon + ' ~ ' + recipeShiftDate(mon, 6) + '）');
+            renderRecipeExtra();
+        }
+        function recipeViewArchive() {
+            const mon = recipeWeekMon(formatDate(selectedDate));
+            const rec = recipeArchiveAll()[mon];
+            if (!rec) { if (typeof showToast === 'function') showToast('这周还没有归档'); return; }
+            openRecipeExportModal(rec.text, true);
+        }
+        function openRecipeExportModal(text, archived) {
+            const mon = recipeWeekMon(formatDate(selectedDate));
+            const title = document.getElementById('rxExportTitle');
+            const ta = document.getElementById('rxExportText');
+            const mask = document.getElementById('rxExportMask');
+            if (title) title.textContent = archived ? '已归档的饮食周报文本' : '给 AI 的周报文本';
+            if (ta) ta.value = (typeof text === 'string' && text) ? text : recipeBuildWeekText(mon);
+            if (mask) mask.classList.add('show');
+        }
+        function closeRecipeExportModal() {
+            const mask = document.getElementById('rxExportMask');
+            if (mask) mask.classList.remove('show');
+        }
+        function copyRecipeExportText() {
+            const ta = document.getElementById('rxExportText');
+            if (!ta) return;
+            let ok = false;
+            try { ta.focus(); ta.select(); ok = document.execCommand('copy'); } catch (e) {}
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                try { navigator.clipboard.writeText(ta.value); ok = true; } catch (e) {}
+            }
+            const btn = document.getElementById('rxExportCopyBtn');
+            if (btn) {
+                btn.textContent = ok ? '已复制 ✓' : '复制失败，请手动全选';
+                setTimeout(function () { btn.textContent = '复制文本'; }, 1600);
+            }
+            if (typeof showToast === 'function') showToast(ok ? '已复制周报文本，粘贴给 AI 即可' : '复制失败，请手动全选文本');
+        }
+
+        /* ---------- 底栏「每日习惯」：两行卡片，复用 pdHabitTodayData / niko_habits / niko_habit_logs ---------- */
         function renderPlanHabitBar() {
             const wrap = document.getElementById('planWallWrap');
             const box = document.getElementById('planHabitBar');
@@ -24524,21 +24963,61 @@ function renderDayDetail() {
             }
             if (wrap) wrap.style.display = '';
             box.style.display = 'flex';
-            const doneN = actives.filter(h => d.doneSet[h.id]).length;
-            const allDone = doneN === actives.length;
             const today = formatDate(new Date());
             const isFuture = ds > today;
-            const pills = actives.map(h => {
+            const doneN = actives.filter(h => d.doneSet[h.id]).length;
+            const allDone = doneN === actives.length;
+
+            // 本周期（跟随 nikoWeekStartDay，默认周五→下周四）的周格子 + 打卡记录
+            let weekDates = [];
+            try {
+                if (typeof getMonday === 'function') {
+                    const st = getMonday(selectedDate);
+                    for (let i = 0; i < 7; i++) weekDates.push(formatDate(addDays(st, i)));
+                }
+            } catch (e) {}
+            if (!weekDates.length) weekDates = [ds];
+            const normDate = (x) => {
+                let v = String(x || '').slice(0, 10);
+                const m = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+                if (m) v = m[1] + '-' + m[2].padStart(2, '0') + '-' + m[3].padStart(2, '0');
+                return v;
+            };
+            const wkDoneByHabit = {};
+            try {
+                (safeStorage.get('niko_habit_logs', []) || []).forEach(l => {
+                    if (!l || !l.habitId) return;
+                    const ld = normDate(l.date);
+                    if (weekDates.indexOf(ld) >= 0) {
+                        if (!wkDoneByHabit[l.habitId]) wkDoneByHabit[l.habitId] = {};
+                        wkDoneByHabit[l.habitId][ld] = 1;
+                    }
+                });
+            } catch (e) {}
+
+            const cards = actives.map(h => {
                 const isDone = !!d.doneSet[h.id];
-                const tip = isDone ? ('点击取消打卡：' + h.name) : (isFuture ? '还没到这一天' : ('点击打卡：' + h.name));
-                return `<button type="button" class="phb-pill${isDone ? ' done' : ''}" onclick="planHabitToggle('${h.id}', event)" title="${escapeHtml(tip)}"><span class="ck">✓</span><span>${h.icon || '🎯'}</span><span>${escapeHtml(h.name)}</span></button>`;
+                const goal = Number(h.goal) || 7;
+                const doneDates = wkDoneByHabit[h.id] || {};
+                const wc = Object.keys(doneDates).length;
+                const tip = (isDone ? '点击取消打卡：' : (isFuture ? '还没到这一天：' : '点击打卡：')) + h.name;
+                const mkChip = (!isDone && wc < goal) ? '<span class="phb-chip mk">补卡</span>' : '';
+                const rewardMin = Number(h.rewardMin) || 0;
+                const rewChip = rewardMin > 0 ? `<span class="phb-chip rew">+${rewardMin}分</span>` : '';
+                const dots = weekDates.map(wd => `<span class="phb-dot${doneDates[wd] ? ' on' : ''}${wd === today ? ' today' : ''}" title="${wd}${doneDates[wd] ? ' 已打卡' : ''}"></span>`).join('');
+                return `<button type="button" class="phb-card${isDone ? ' done' : ''}" onclick="planHabitToggle('${h.id}', event)" title="${escapeHtml(tip)}">
+                    <span class="phb-top"><span class="phb-ico">${h.icon || '🎯'}</span><span class="phb-name">${escapeHtml(h.name)}</span><span class="phb-prog">${wc}/${goal}</span><span class="phb-ck">✓</span></span>
+                    <span class="phb-bot">${mkChip}${rewChip}<span class="phb-dots">${dots}</span></span>
+                </button>`;
             }).join('');
             box.innerHTML = `
                 <div class="phb-head">
                     <span>🎯</span><span class="phb-title">每日习惯</span>
                     <span class="phb-num${allDone ? '' : ' partial'}">${doneN}/${actives.length}</span>
+                    <span class="phb-hint">${allDone ? '今天全打完了 🎉' : '点卡片打卡 · 再点取消'}</span>
+                    <span class="right"><span>共 ${actives.length} 个</span><button type="button" class="phb-link" onclick="if(typeof openHabits==='function') openHabits();">管理 / 补卡 →</button></span>
                 </div>
-                <div class="phb-list">${pills}</div>`;
+                <div class="phb-grid">${cards}</div>`;
         }
         function planHabitToggle(habitId, ev) {
             if (ev) { ev.stopPropagation(); ev.preventDefault(); }
@@ -24552,7 +25031,7 @@ function renderDayDetail() {
                 return;
             }
             if (ds === today) {
-                // 今天：直接走现有打卡写入函数 habitToggle（含取消 / 奖励 / 今日看板联动）
+                // 今天：走现有打卡写入函数 habitToggle（含取消 / 奖励 / 今日看板联动）
                 if (typeof habitToggle !== 'function') {
                     if (typeof showToast === 'function') showToast('⚠️ 习惯模块没加载，稍后再试');
                     return;
@@ -36950,7 +37429,7 @@ function renderDayDetail() {
     'use strict';
 
     /* ---------- 常量 ---------- */
-    const DATA_PREFIXES = ['work_calendar_', 'niko_'];   // 白名单：niko_ 前缀自动纳入云同步（含计划视图食谱打卡 niko_recipe_log_v1，勿加入 EXCLUDE_KEYS）
+    const DATA_PREFIXES = ['work_calendar_', 'niko_'];   // 白名单：niko_ 前缀自动纳入云同步（含计划视图食谱 niko_recipe_log_v1 / niko_recipe_shop_v1 / niko_recipe_archive_v1，勿加入 EXCLUDE_KEYS）
     const META_KEYS = ['niko_sync_snapshot', 'niko_sync_settings', 'niko_sync_device_id', 'niko_sync_local_snapshot', 'niko_unlock_remember', 'niko_lock_device'];
     // 设备本地状态 / 缓存 / 迁移标记类 key —— 不同步（避免番茄钟进行中、视图状态等跨设备串扰）
     const EXCLUDE_KEYS = [
@@ -45841,6 +46320,8 @@ if(typeof window !== 'undefined'){
         'niko_habits': '习惯',
         'niko_habit_logs': '打卡记录',
         'niko_recipe_log_v1': '食谱打卡',
+        'niko_recipe_shop_v1': '本周补货清单',
+        'niko_recipe_archive_v1': '饮食周报归档',
         'niko_pomodoro_logs': '番茄记录',
         'niko_memberships': '会员',
         'niko_investments': '投资',
@@ -48638,7 +49119,7 @@ if(typeof window !== 'undefined'){
 
         // ===== 新版本检测（合并时自动注入版本号，发现新版右下角小绿点提示，点一下即更新） =====
         // 该版本号由 verify_merge.py 合并时自动替换注入，形如 202608200839（可数值比较）
-        window.NIKO_VERSION = "202612221313";
+        window.NIKO_VERSION = "202612221458";
         // 版本号 → 可读时间（如 202609081941 → 2026-09-08 19:41），用于同步区展示最新版本更新时间
         function nikoFmtBuildVer(v) {
             if (!v || !/^\d{12}$/.test(v)) return v || '—';
