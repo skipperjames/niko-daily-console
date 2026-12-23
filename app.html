@@ -38237,15 +38237,13 @@ function renderDayDetail() {
             // 这里按团队看板 team.js（uep-squad-board 仓）已验证的既有做法补 raw 兜底：
             // 有 sha 说明文件一定存在，改用 raw media type 把原文取回来。
             if (!data.content && data.sha) {
-                const raw = await fetch(url, {
-                    cache: 'no-store',
-                    headers: {
-                        'Authorization': `Bearer ${state.ghToken}`,
-                        'Accept': 'application/vnd.github.raw'
-                    }
-                });
-                if (!raw.ok) throw new Error(`GitHub raw ${raw.status}`);
-                const rawText = await raw.text();
+                /* ★ 2026-12-23 手机端复发修复：旧兜底「同一个 contents URL + Accept: vnd.github.raw」。
+                   真机现场（手机 08:40）：拿回的是 Contents API 的 JSON 元数据（顶层 name/path/sha/
+                   url/html_url/git_url/download_url，没有 keys）→ parseRemotePayload 报「缺少 keys 字段」。
+                   原因：同一 URL 靠 Accept 协商两种表示，手机浏览器/移动网络缓存不区分 Accept 变体，
+                   把早先的 JSON 响应喂回。口径：改用 git/blobs/{sha} 取原文（sha 在 URL 路径里，URL 唯一，
+                   不存在「同 URL 两种表示」）；raw 仍拿回元数据/失败则退一步用 blobs 标准 JSON 的 base64。 */
+                const rawText = await fetchBlobTextBySha(data.sha);
                 return parseRemotePayload(rawText);
             }
             const content = b64ToUtf8(data.content);
@@ -38290,6 +38288,50 @@ function renderDayDetail() {
         return o;
     }
 
+    /* 2026-12-23：判断一段文本是不是 GitHub Contents API 的文件元数据（不是快照正文）。
+       特征：JSON 对象、没有 keys 字段、带 sha 且带 git_url/html_url/download_url 之一。 */
+    function looksLikeGhMeta(text) {
+        try {
+            const o = JSON.parse(String(text));
+            return !!o && typeof o === 'object' && !Array.isArray(o) && !o.keys
+                && typeof o.sha === 'string' && !!(o.git_url || o.html_url || o.download_url);
+        } catch (e) { return false; }
+    }
+
+    /* 2026-12-23：按 blob SHA 取快照原文（手机端 contents+raw 兜底失效后的替代路径）。
+       URL 里带 sha → 不会与 contents 的 JSON/raw 响应共用缓存。
+       第一优先：blobs raw 原文；拿到元数据或失败 → 退到 blobs 标准 JSON 的 base64 content
+       （不依赖 Accept 内容协商，最不容易被中间层干扰）。 */
+    async function fetchBlobTextBySha(sha) {
+        const blobUrl = `${GH_API}/repos/${state.ghOwner}/${state.ghRepo}/git/blobs/${sha}`;
+        let rawErr = '';
+        try {
+            const r1 = await fetch(blobUrl, {
+                cache: 'no-store',
+                headers: {
+                    'Authorization': `Bearer ${state.ghToken}`,
+                    'Accept': 'application/vnd.github.raw'
+                }
+            });
+            if (r1.ok) {
+                const t1 = await r1.text();
+                if (!looksLikeGhMeta(t1) && String(t1).trim() !== '') return t1;
+                rawErr = looksLikeGhMeta(t1) ? 'raw 返回了元数据' : 'raw 返回空内容';
+            } else rawErr = 'status ' + r1.status;
+        } catch (e) { rawErr = e.message; }
+        const r2 = await fetch(blobUrl, {
+            cache: 'no-store',
+            headers: {
+                'Authorization': `Bearer ${state.ghToken}`,
+                'Accept': 'application/vnd.github+json'
+            }
+        });
+        if (!r2.ok) throw new Error(`GitHub blobs ${r2.status}（${rawErr}）`);
+        const j = await r2.json();
+        if (!j || !j.content) throw new Error('GitHub blobs 读回空内容，本轮跳过（不整份上传）');
+        return b64ToUtf8(j.content);
+    }
+
     /* 只探测远端文件是否存在（不下载内容）——「读不到内容」时二次确认，避免误判成首次同步 */
     async function remoteFileExists(channel) {
         if (channel === 'github') {
@@ -38317,6 +38359,7 @@ function renderDayDetail() {
         let sha = null;
         try {
             const getRes = await fetch(url, {
+                cache: 'no-store',   // 2026-12-23：手机端缓存可能把旧 SHA 喂回来 → PUT 永远 409
                 headers: {
                     'Authorization': `Bearer ${state.ghToken}`,
                     'Accept': 'application/vnd.github+json'
@@ -49265,7 +49308,7 @@ if(typeof window !== 'undefined'){
 
         // ===== 新版本检测（合并时自动注入版本号，发现新版右下角小绿点提示，点一下即更新） =====
         // 该版本号由 verify_merge.py 合并时自动替换注入，形如 202608200839（可数值比较）
-        window.NIKO_VERSION = "202612221628";
+        window.NIKO_VERSION = "202612230846";
         // 版本号 → 可读时间（如 202609081941 → 2026-09-08 19:41），用于同步区展示最新版本更新时间
         function nikoFmtBuildVer(v) {
             if (!v || !/^\d{12}$/.test(v)) return v || '—';
