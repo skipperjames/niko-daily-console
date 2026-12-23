@@ -25096,7 +25096,9 @@ function renderDayDetail() {
                 const doneDates = wkDoneByHabit[h.id] || {};
                 const wc = Object.keys(doneDates).length;
                 const tip = (isDone ? '点击取消打卡：' : (isFuture ? '还没到这一天：' : '点击打卡：')) + h.name;
-                const mkChip = (!isDone && wc < goal) ? '<span class="phb-chip mk">补卡</span>' : '';
+                // 2026-12-23 老板：「计划视图下的补卡按钮没起作用」——之前它只是装饰 span，点它 = 点整张卡（对今天打卡/取消）。
+                // 改成真入口：拦下冒泡 → 弹浮层选漏掉的日期 → 走 madeUp 写入（与今日看板补卡同一口径）。
+                const mkChip = (!isDone && wc < goal) ? `<span class="phb-chip mk" role="button" title="补上漏掉的打卡日" onclick="event.stopPropagation(); event.preventDefault(); if(window.planHabitMkOpen) window.planHabitMkOpen(event,'${h.id}');">补卡</span>` : '';
                 const rewardMin = Number(h.rewardMin) || 0;
                 const rewChip = rewardMin > 0 ? `<span class="phb-chip rew">+${rewardMin}分</span>` : '';
                 const dots = weekDates.map(wd => `<span class="phb-dot${doneDates[wd] ? ' on' : ''}${wd === today ? ' today' : ''}" title="${wd}${doneDates[wd] ? ' 已打卡' : ''}"></span>`).join('');
@@ -25210,6 +25212,123 @@ function renderDayDetail() {
             // 三处同源联动：日历格习惯点阵同步刷新
             try { if (typeof renderFourWeekGrid === 'function') renderFourWeekGrid(); } catch (e) {}
         }
+
+        /* ===== 计划视图 · 补卡浮层（2026-12-23 老板：「计划视图下的补卡按钮没起作用」）=====
+           之前卡片里的「补卡」只是装饰文字，点它冒泡到整卡 = 对今天打卡/取消。
+           现在它是一个真入口：弹迷你浮层列最近漏掉的打卡日 → 点一天直接补（madeUp 记录 + 奖励，
+           与今日看板 habitMkPick 同一口径）。浮层挂 body 上（复用 .habit-mk-pop 样式）——
+           今日看板那个 #habitMkPop 在隐藏的页面里，借不到。 */
+        function planHabitMkPopEl() {
+            var p = document.getElementById('planHabitMkPop');
+            if (!p) {
+                p = document.createElement('div');
+                p.id = 'planHabitMkPop';
+                p.className = 'habit-mk-pop';
+                document.body.appendChild(p);
+                document.addEventListener('click', function (e) {
+                    if (p.style.display === 'none') return;
+                    var tg = e.target;
+                    var inside = (tg && tg.closest) ? (tg.closest('#planHabitMkPop') || tg.closest('.phb-chip.mk')) : null;
+                    if (!inside) p.style.display = 'none';
+                });
+                window.addEventListener('resize', function () { p.style.display = 'none'; });
+            }
+            return p;
+        }
+        function planHabitMkClose() {
+            var p = document.getElementById('planHabitMkPop');
+            if (p) p.style.display = 'none';
+        }
+        function planHabitMkOpen(ev, habitId) {
+            if (ev) { ev.stopPropagation(); ev.preventDefault(); }
+            var h = null;
+            try { h = (safeStorage.get('niko_habits', []) || []).filter(function (x) { return x && x.id === habitId; })[0]; } catch (e) {}
+            // 漏掉的日期：优先复用今日看板的 habitMissedDates（会跳过休息日）；没有就自己按过去 14 天兜底
+            var dates = [];
+            try { if (typeof habitMissedDates === 'function') dates = habitMissedDates(habitId, 14, 6) || []; } catch (e) {}
+            if (!dates.length) {
+                try {
+                    var done = {};
+                    var normD = function (x) {
+                        var s = String(x || '').slice(0, 10);
+                        var m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+                        if (m) s = m[1] + '-' + m[2].padStart(2, '0') + '-' + m[3].padStart(2, '0');
+                        return s;
+                    };
+                    (safeStorage.get('niko_habit_logs', []) || []).forEach(function (l) { if (l && l.habitId === habitId) done[normD(l.date)] = 1; });
+                    var today0 = formatDate(new Date());
+                    for (var i = 1; i <= 14; i++) {
+                        var d = new Date(); d.setDate(d.getDate() - i);
+                        var ds = formatDate(d);
+                        if (ds > today0) continue;
+                        if (typeof habitActiveOnDate === 'function' && h && !habitActiveOnDate(h, ds)) continue;
+                        if (done[ds]) continue;
+                        dates.push(ds);
+                        if (dates.length >= 6) break;
+                    }
+                } catch (e) {}
+            }
+            var WD = ['日', '一', '二', '三', '四', '五', '六'];
+            var rows = dates.length
+                ? dates.map(function (ds) {
+                    var wd = WD[new Date(ds + 'T00:00:00').getDay()];
+                    return '<button type="button" onclick="window.planHabitMkPick(\'' + habitId + '\',\'' + ds + '\')">' + String(ds).slice(5) + ' 周' + wd + '</button>';
+                }).join('')
+                : '<span class="mp-none">最近两周没有可补的日期 👍</span>';
+            var pop = planHabitMkPopEl();
+            pop.innerHTML = '<div class="mp-row"><span class="mp-lbl">补哪天</span>' + rows + '</div>' +
+                '<div class="mp-row"><button type="button" class="mp-more" onclick="window.planHabitMkMore(\'' + habitId + '\')">选其他日期…</button></div>';
+            pop.style.display = 'flex';
+            // 定位：贴「补卡」chip 下方；右/下越界时回收，不掉出屏幕
+            var anchor = null;
+            try { anchor = ev && ev.target && ev.target.closest ? ev.target.closest('.phb-chip.mk') : null; } catch (e) {}
+            if (!anchor) { try { anchor = ev && ev.target ? ev.target : null; } catch (e) {} }
+            var r = (anchor && anchor.getBoundingClientRect) ? anchor.getBoundingClientRect() : { left: window.innerWidth / 2 - 150, top: window.innerHeight / 2, bottom: window.innerHeight / 2 };
+            var pw = pop.offsetWidth || 320, ph = pop.offsetHeight || 90;
+            var sx = window.scrollX || 0, sy = window.scrollY || 0;
+            var left = r.left + sx;
+            var top = r.bottom + sy + 6;
+            if (left + pw > window.innerWidth - 10 + sx) left = Math.max(6, window.innerWidth - pw - 10 + sx);
+            if (top + ph > window.innerHeight - 10 + sy) top = Math.max(6, r.top + sy - ph - 6);
+            pop.style.left = left + 'px';
+            pop.style.top = top + 'px';
+        }
+        function planHabitMkPick(habitId, date) {
+            var today = formatDate(new Date());
+            if (date > today) { if (typeof showToast === 'function') showToast('不能补未来的卡'); return; }
+            var h = (safeStorage.get('niko_habits', []) || []).filter(function (x) { return x && x.id === habitId; })[0];
+            var logs = safeStorage.get('niko_habit_logs', []) || [];
+            var norm = function (x) {
+                var s = String(x || '').slice(0, 10);
+                var m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+                if (m) s = m[1] + '-' + m[2].padStart(2, '0') + '-' + m[3].padStart(2, '0');
+                return s;
+            };
+            if (logs.some(function (l) { return l && l.habitId === habitId && norm(l.date) === date; })) {
+                if (typeof showToast === 'function') showToast('这天已经打过卡了');
+                planHabitMkClose();
+                return;
+            }
+            logs.push({ id: 'hl_' + Date.now(), habitId: habitId, date: date, doneAt: new Date().toISOString(), madeUp: true });
+            safeStorage.set('niko_habit_logs', logs);
+            var rewardMin = h ? (Number(h.rewardMin) || 0) : 0;
+            if (rewardMin > 0 && typeof window.gameTimeEarn === 'function') {
+                try { window.gameTimeEarn(habitId, rewardMin, h ? h.name : '', date); } catch (e) {}
+            }
+            planHabitMkClose();
+            if (typeof showToast === 'function') showToast('✅ 已补卡 ' + String(date).slice(5));
+            if (typeof renderTodayHabits === 'function') { try { renderTodayHabits(); } catch (e) {} }
+            if (typeof renderHabitStats === 'function') { try { renderHabitStats(); } catch (e) {} }
+            try { renderPlanHabitBar(); } catch (e) {}
+            try { if (typeof renderFourWeekGrid === 'function') renderFourWeekGrid(); } catch (e) {}
+        }
+        function planHabitMkMore(habitId) {
+            planHabitMkClose();
+            if (typeof openHabits === 'function') openHabits();
+        }
+        window.planHabitMkOpen = planHabitMkOpen;
+        window.planHabitMkPick = planHabitMkPick;
+        window.planHabitMkMore = planHabitMkMore;
 
         function getTypeColor(type) { const colors = { execute: '#3b82f6', fixed: '#ef4444', deadline: '#f59e0b', node: '#10b981' }; return colors[type] || '#999'; }
 
@@ -49343,7 +49462,7 @@ if(typeof window !== 'undefined'){
 
         // ===== 新版本检测（合并时自动注入版本号，发现新版右下角小绿点提示，点一下即更新） =====
         // 该版本号由 verify_merge.py 合并时自动替换注入，形如 202608200839（可数值比较）
-        window.NIKO_VERSION = "202612230856";
+        window.NIKO_VERSION = "202612230906";
         // 版本号 → 可读时间（如 202609081941 → 2026-09-08 19:41），用于同步区展示最新版本更新时间
         function nikoFmtBuildVer(v) {
             if (!v || !/^\d{12}$/.test(v)) return v || '—';
