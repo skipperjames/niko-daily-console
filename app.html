@@ -38752,10 +38752,40 @@ function renderDayDetail() {
     }
 
     // 写云端前跑一遍：缩水的键就地改成并集，返回处理数量
+    /* ★ 2026-12-23：删习惯被「跨键防缩水」误判成设备丢数据（老板「这四个我删了好多次怎么还在」的根因）
+       deleteHabit 一手删 niko_habits 条目、一手清 niko_habit_logs 里它的打卡记录 → 两个键同时变少，
+       必撞「≥2 键同降、总降 ≥5 条 = 设备丢数据」规则 → 并集把习惯连带打卡记录原样拽回来
+       （云端 updatedAt 刷成当时时间、内容 16 条不变，正是 12-22 07:10 那次）。
+       口径：对比缩小前后，若「少掉的 habits 是整条消失，且 logs 少掉的条目全部属于这些被删习惯」
+       → 判为人删习惯（合法），不吃缩水保护、照常推送/拉取。 */
+    function nikoHabitDeleteLegit(prevMap, nextMap) {
+        const parse = (m, k) => { try { return JSON.parse(m && m[k] !== undefined && m[k] !== null ? m[k] : 'null'); } catch (e) { return null; } };
+        const ph = parse(prevMap, 'niko_habits'), nh = parse(nextMap, 'niko_habits');
+        if (!Array.isArray(ph) || !Array.isArray(nh) || nh.length >= ph.length) return false;
+        const nIds = new Set(nh.map((h) => h && h.id));
+        const del = new Set();
+        ph.forEach((h) => { if (h && h.id !== undefined && !nIds.has(h.id)) del.add(h.id); });
+        if (!del.size) return false;
+        const pl = parse(prevMap, 'niko_habit_logs'), nl = parse(nextMap, 'niko_habit_logs');
+        if (pl === null || nl === null) return false;        // logs 整键消失 → 不豁免（那是另一类事故）
+        if (!Array.isArray(pl) || !Array.isArray(nl)) return true;   // logs 结构异常：只看 habits 的整条删除
+        const cnt = (arr) => { const m = {}; arr.forEach((l) => { if (l && l.habitId !== undefined) { const k = String(l.habitId); m[k] = (m[k] || 0) + 1; } }); return m; };
+        const pc = cnt(pl), nc = cnt(nl);
+        for (const hid of Object.keys(pc)) {
+            if ((nc[hid] || 0) < pc[hid] && !del.has(hid) && !del.has(Number(hid))) return false;   // 少掉的是别的习惯的记录 → 不豁免
+        }
+        return true;
+    }
+
     function nikoContentRepair(remoteKeys, nextRemoteKeys) {
-        const shrunk = nikoContentGuard(remoteKeys, nextRemoteKeys);
+        const prevMap = nikoPickValues(remoteKeys), nextMap = nikoPickValues(nextRemoteKeys);
+        // ★ 2026-12-23：合法删习惯豁免（见上面 nikoHabitDeleteLegit）
+        const habitDel = nikoHabitDeleteLegit(prevMap, nextMap);
+        const exempt = habitDel ? ['niko_habits', 'niko_habit_logs'] : [];
+        const shrunk = nikoContentGuard(remoteKeys, nextRemoteKeys).filter((o) => exempt.indexOf(o.key) < 0);
         // ★ 2026-11-23：跨键联动缩水 → 判设备端丢数据，直接并集（不再只留痕）
-        const cross = nikoCrossDropPairs(nikoPickValues(remoteKeys), nikoPickValues(nextRemoteKeys));
+        const cross = nikoCrossDropPairs(prevMap, nextMap).filter((o) => exempt.indexOf(o.key) < 0);
+        if (habitDel) addLog('习惯删除：niko_habits / niko_habit_logs 本轮变少判为人为删除，不并集恢复', 'info');
         if (cross.length) {
             addLog('🛡 本轮有 ' + cross.length + ' 个键同时变少（' + cross.map((o) => o.key + ' ' + o.prev + '→' + o.next).join('、') + '）—— 不像人为删除，按设备丢数据保护：并集后再写云端', 'warn');
             cross.forEach((o) => { if (!shrunk.some((s) => s.key === o.key)) shrunk.push(o); });
@@ -38763,6 +38793,7 @@ function renderDayDetail() {
         // 未达拦截阈值但明显减少（≥8 条且 >5%）→ 只留痕不拦：以后查「谁把数据推少了」有据可循，
         // 同时又不会因为用户正常清理十几条任务就把它们强行并集回来。
         Object.keys(nextRemoteKeys || {}).forEach((k) => {
+            if (exempt.indexOf(k) >= 0) return;   // 2026-12-23：合法删习惯不打「少了 N 条」警告
             const pv = remoteKeys && remoteKeys[k] ? remoteKeys[k].value : null;
             if (pv === null || pv === undefined) return;
             const nv = nextRemoteKeys[k] ? nextRemoteKeys[k].value : null;
@@ -39007,7 +39038,11 @@ function renderDayDetail() {
         /* ★ 2026-11-23 拉取侧对称保护（手机把云端推少后，电脑一拉就跟丢的那一环）
            口径：云端若在 ≥2 个键上同时比本地「少」（且总少 ≥5 条）→ 不是人为删除，是别的设备丢数据，
                  本轮拒绝拉取这些键、保留本地；下一轮 computeMerge 会把本地多的那份推回云端补全。 */
-        const crossPull = nikoCrossDropPairs(local, nikoPickValues(remoteKeys));
+        // 2026-12-23：云端少了「被删习惯」及其日志 = 人为删除 → 豁免拉取侧保护，让电脑也能拉成删除后的列表
+        const remoteMapForPull = nikoPickValues(remoteKeys);
+        const crossPull = nikoHabitDeleteLegit(local, remoteMapForPull)
+            ? []
+            : nikoCrossDropPairs(local, remoteMapForPull);
         const pullSkip = new Set(crossPull.map((o) => o.key));
         if (crossPull.length) {
             addLog('🛡 云端有 ' + crossPull.length + ' 个键同时比本地少（' + crossPull.map((o) => o.key + ' 云端' + o.next + '/本地' + o.prev).join('、') + '）—— 疑似别的设备推少了，本轮不拉取这些键、保留本地', 'warn');
@@ -49308,7 +49343,7 @@ if(typeof window !== 'undefined'){
 
         // ===== 新版本检测（合并时自动注入版本号，发现新版右下角小绿点提示，点一下即更新） =====
         // 该版本号由 verify_merge.py 合并时自动替换注入，形如 202608200839（可数值比较）
-        window.NIKO_VERSION = "202612230846";
+        window.NIKO_VERSION = "202612230856";
         // 版本号 → 可读时间（如 202609081941 → 2026-09-08 19:41），用于同步区展示最新版本更新时间
         function nikoFmtBuildVer(v) {
             if (!v || !/^\d{12}$/.test(v)) return v || '—';
