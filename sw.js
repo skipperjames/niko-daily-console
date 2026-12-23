@@ -24,7 +24,7 @@ const MIRROR_TIMEOUT = 12000;   // 镜像正常 6.5s；超这个数就当它挂�
 //   作用：jsDelivr 按 branch 缓存，purge 生效慢（实测部署后 4 分钟还可能是上一版）——
 //   拿到镜像页面后先看它里面有没有这串构建号，没有就说明是旧版，直接回退本站。
 //   这样「镜像滞后」永远不会把旧版喂给用户，最多这一次退化成慢一点。
-const MIRROR_BUILD = '202612230906';
+const MIRROR_BUILD = '202612231148';
 
 // ── 安全闸（注入页面）───────────────────────────────────
 // 写成函数再用 toString() 序列化 —— 避免在 sw.js 里手动转义引号（历史教训：引号截断静默失效）。
@@ -135,8 +135,30 @@ function notifyClients(message) {
 }
 
 function mirrorPath(p) {
+    // 2026-12-23：站点在 GitHub Pages 项目子路径 /niko-daily-console/ 下，jsDelivr 的仓库根（@main）
+    // 没有这层子目录 → 旧代码原样拼 /niko-daily-console/xxx → 镜像永远 404（等于从没生效）。
+    // 剥掉站点前缀再拼：/niko-daily-console/ → /index.html、/niko-daily-console/app.html → /app.html
+    var base = (self.location && self.location.pathname) ? self.location.pathname.replace(/[^/]*$/, '') : '/';
+    if (base && base !== '/' && p && p.indexOf(base) === 0) p = '/' + p.slice(base.length);
     if (!p || p === '/') return '/index.html';
     return p;
+}
+
+// 2026-12-23：导航前核对线上版本用（见 respondWith 里的注释）
+async function onlineVerOrNull() {
+    try {
+        var ctrl = new AbortController();
+        var timer = setTimeout(function () { ctrl.abort(); }, 2000);
+        var r = await fetch(new URL('niko_ver.json?t=' + Date.now(), self.location.href).href, { cache: 'no-store', signal: ctrl.signal });
+        clearTimeout(timer);
+        if (!r.ok) return null;
+        var j = await r.json();
+        return (j && j.v) ? String(j.v) : null;
+    } catch (e) { return null; }
+}
+function htmlVerOf(text) {
+    var m = /NIKO_VERSION\s*=\s*"(\d{10,})"/.exec(text || '');
+    return m ? m[1] : '';
 }
 
 function looksLikePage(t) {
@@ -244,6 +266,25 @@ self.addEventListener('fetch', function (e) {
         var cache = await caches.open(CACHE_NAME);
         var cached = null;
         try { cached = await cache.match(key); } catch (err) {}
+
+        /* ★ 2026-12-23：「已就绪 · 点一下立即切换」点了没切换（reload 又拿到缓存旧版）的根治 ——
+           旧行为：有缓存就立刻返回（stale-while-revalidate）。但「已就绪」只说明 niko_ver.json 比页面新，
+           不代表缓存里的 index 已是新版 → 点一下 reload 又拿回旧版，页面再次显示「已就绪」，像没反应。
+           新行为：导航时顺手核对一次线上版本（niko_ver.json 几十字节，2s 超时）——
+           线上比缓存里的 NIKO_VERSION 新 → 等 net 拉新版返回；否则直接回缓存（秒开）。
+           旧页面（页面侧还没升级）也靠这一条就能点一下切换。 */
+        if (isNav && cached && !forceFresh) {
+            try {
+                var online = await onlineVerOrNull();
+                if (online) {
+                    var ctext = await cached.clone().text();
+                    var cver = htmlVerOf(ctext);
+                    if (cver && Number(online) > Number(cver)) {
+                        try { return await withGuard(await net); } catch (e1) {}
+                    }
+                }
+            } catch (e0) {}
+        }
 
         if (forceFresh || !cached) {
             try {

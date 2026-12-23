@@ -49462,19 +49462,50 @@ if(typeof window !== 'undefined'){
 
         // ===== 新版本检测（合并时自动注入版本号，发现新版右下角小绿点提示，点一下即更新） =====
         // 该版本号由 verify_merge.py 合并时自动替换注入，形如 202608200839（可数值比较）
-        window.NIKO_VERSION = "202612230906";
+        window.NIKO_VERSION = "202612231148";
         // 版本号 → 可读时间（如 202609081941 → 2026-09-08 19:41），用于同步区展示最新版本更新时间
         function nikoFmtBuildVer(v) {
             if (!v || !/^\d{12}$/.test(v)) return v || '—';
             return v.slice(0, 4) + '-' + v.slice(4, 6) + '-' + v.slice(6, 8) + ' ' + v.slice(8, 10) + ':' + v.slice(10, 12);
         }
         window.nikoFmtBuildVer = nikoFmtBuildVer;
+        /* 2026-12-23：「已就绪 · 点一下立即切换」点了没切换的根因 ——
+           「已就绪」只说明 niko_ver.json 比当前页面新，不代表 SW 缓存里的 index 已是新版。
+           SW 是 stale-while-revalidate：导航先把缓存里的旧版喂回来（0.1s 秒开），后台才拉新版写缓存。
+           旧逻辑直接 location.reload() → 又拿回旧版 + 页面再次显示「已就绪」，用户观感 = 点了没反应。
+           新口径：先查 SW 缓存里的 index 是否真含目标版本号 → 是才 reload（命中缓存，秒切）；
+           不是就走 ?v= 强制网络（SW 的 forceFresh 路径：直接走 net 拉新版并写缓存）。 */
+        function nikoSwCacheHasVer(v) {
+            if (!v || typeof caches === 'undefined' || !caches.keys) return Promise.resolve(false);
+            var key = location.origin + location.pathname;
+            var needle = 'NIKO_VERSION = "' + v + '"';
+            return caches.keys().then(function (ks) {
+                return Promise.all(ks.map(function (k) {
+                    return caches.open(k).then(function (c) { return c.match(key); }).then(function (r) {
+                        if (!r) return false;
+                        return r.clone().text().then(function (t) { return t.indexOf(needle) >= 0; }).catch(function () { return false; });
+                    }).catch(function () { return false; });
+                }));
+            }).then(function (arr) { return arr.indexOf(true) >= 0; }).catch(function () { return false; });
+        }
+        function nikoForceSwitch(v) {
+            try { sessionStorage.setItem('niko_tip_ver', v); } catch (e) {}
+            location.href = location.pathname + '?v=' + v;
+        }
+        window.nikoSwCacheHasVer = nikoSwCacheHasVer;
         function nikoApplyUpdate() {
             var tip = document.getElementById('nikoUpdateTip');
             if (!tip) return;
             var v = tip.getAttribute('data-ver') || '';
-            // ① 已就绪：SW 已把新版写进缓存 → 直接重载即命中缓存，0.1 秒切过去
+            // ① 已就绪：先确认 SW 缓存里真是新版 → reload 命中缓存；不是 → ?v= 强制网络（必切成功）
             if (tip.getAttribute('data-ready') === '1') {
+                if (v) {
+                    nikoSwCacheHasVer(v).then(function (ok) {
+                        if (ok) { try { location.reload(); } catch (e) {} }
+                        else nikoForceSwitch(v);
+                    });
+                    return;
+                }
                 try { location.reload(); } catch (e) {}
                 return;
             }
