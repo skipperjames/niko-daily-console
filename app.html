@@ -27109,6 +27109,11 @@ function renderDayDetail() {
             // 2026-10-15：纯 D 需求（无 C）不再跟着 C 落，改平均摊到「落天所在周期」的最后两天（周三/周四）
             var wEnd = tblWeekRange(base).end;       // 周期结束 = 下周五（排他）→ 最后两天 = end-2(周三) / end-1(周四)
             var dWed = tblDateAdd(wEnd, -2), dThu = tblDateAdd(wEnd, -1);
+            // ★ 2026-12-24 老板定版：纯 D 按前后顺序**对半切**（前一半 → 倒数第二天，后一半 → 倒数第一天），
+            //   例：8 条 D → 前 4 条周三、后 4 条周四；奇数 7 条 → 前 4 周三、后 3 周四。
+            //   旧行为是「交替轮流」（1/3/5 周三、2/4/6 周四）→ 从左到右核对时顺序是乱的。
+            var dTotal = 0;
+            reqs.forEach(function (rq) { if (!(rq.cCount > 0) && rq.dCount > 0) dTotal++; });
             var dSeq = 0;
             reqs.forEach(function (rq, i) {
                 // ★ 2026-12-04 用户定版：「B 级的素材自动占用两天，B 的素材都是两天做完，C 只占一天」。
@@ -27123,7 +27128,10 @@ function renderDayDetail() {
                     }
                     else rq.date = base;
                 }
-                else if (rq.dCount > 0) rq.date = (dSeq++ % 2 === 0) ? dWed : dThu;   // 纯 D：周三/周四轮流平均
+                else if (rq.dCount > 0) {                            // 纯 D：按先后顺序对半切（2026-12-24，不再交替）
+                    var dHalf = Math.ceil(dTotal / 2);
+                    rq.date = (dSeq++ < dHalf) ? dWed : dThu;
+                }
                 else rq.date = base;
             });
             // 收集排期区间内被跳过的休息日（界面要明示，别让用户以为漏了）—— 调用方此时还没写 TBL.reqs，
@@ -49463,7 +49471,7 @@ if(typeof window !== 'undefined'){
 
         // ===== 新版本检测（合并时自动注入版本号，发现新版右下角小绿点提示，点一下即更新） =====
         // 该版本号由 verify_merge.py 合并时自动替换注入，形如 202608200839（可数值比较）
-        window.NIKO_VERSION = "202612241216";
+        window.NIKO_VERSION = "202612241659";
         // 版本号 → 可读时间（如 202609081941 → 2026-09-08 19:41），用于同步区展示最新版本更新时间
         function nikoFmtBuildVer(v) {
             if (!v || !/^\d{12}$/.test(v)) return v || '—';
