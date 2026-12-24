@@ -5224,7 +5224,7 @@ body.dark-mode .wal-set-row input{background:#14141c}
         .rc-meal:hover .rc-edit { opacity: .9; }
         .rc-edit:hover { background: #eef1f8; color: #6d4fd6; }
         body.dark-mode .rc-edit:hover { background: #2b334a; color: #c4b5fd; }
-        /* 喝水：按每次实际喝几口记录，累加折算（1 口≈30ml，目标 50 口≈1500ml） */
+        /* 喝水：按每次实际喝几口记录，累加折算（1 口≈30ml；目标见 NIKO_RECIPE_WATER_GOAL，2026-12-24 起 57 口≈1700ml 男性口径） */
         .rc-water { display: flex; flex-direction: column; gap: 4px; flex-shrink: 0; }
         .rc-water-top { display: flex; align-items: center; gap: 5px; min-width: 0; }
         .rc-water .lb { font-size: 10.5px; font-weight: 700; color: #8a93a6; white-space: nowrap; flex-shrink: 0; }
@@ -24545,7 +24545,7 @@ function renderDayDetail() {
         const NIKO_RECIPE_SHOP_KEY = 'niko_recipe_shop_v1';
         const NIKO_RECIPE_ARCHIVE_KEY = 'niko_recipe_archive_v1';
         const NIKO_RECIPE_SIP_ML = 30;            // 一口 ≈ 30ml
-        const NIKO_RECIPE_WATER_GOAL = 50;        // 目标 50 口 ≈ 1500ml
+        const NIKO_RECIPE_WATER_GOAL = 57;        // 2026-12-24 男性口径：57 口 ≈ 1700ml（中国居民膳食指南 2022 成年男 1700ml；原 50 口/1500ml 是女性口径）
         const NIKO_RECIPE_WEEK_CN = ['一', '二', '三', '四', '五', '六', '日'];
         // 2026-12-22：补货清单按渠道分层 —— 区分「自己去买」和「食堂 / 外卖现成、不用囤」
         // 顺序/下标保持与旧版一致（0 鸡蛋 … 9 蒸蛋/卤蛋），老数据 niko_recipe_shop_v1 的 {下标:1} 不用迁移
@@ -24783,13 +24783,14 @@ function renderDayDetail() {
                 </div>`;
             }).join('');
 
-            // 喝水 10 格 = 50 口（每格 5 口 = 150ml）；支持不满格进度
+            // 喝水 10 格 = 目标口数（2026-12-24 起按目标推导每格宽度：57 口 → 每格 5.7 口 ≈ 171ml）；支持不满格进度
             let segsHtml = '';
-            for (let i = 0; i < 10; i++) {
-                const lo = i * 5, hi = (i + 1) * 5;
+            const WSEG_N = 10, segSize = NIKO_RECIPE_WATER_GOAL / WSEG_N;
+            for (let i = 0; i < WSEG_N; i++) {
+                const lo = i * segSize, hi = (i + 1) * segSize;
                 const cls = sips >= hi ? ' on' : (sips > lo ? ' partial' : '');
-                const pp = (sips > lo && sips < hi) ? Math.round((sips - lo) / 5 * 100) : 0;
-                segsHtml += `<span class="rc-wseg${cls}" style="--p:${pp}" title="${(i + 1) * 5} 口（约 ${(i + 1) * 5 * NIKO_RECIPE_SIP_ML}ml）"></span>`;
+                const pp = (sips > lo && sips < hi) ? Math.round((sips - lo) / segSize * 100) : 0;
+                segsHtml += `<span class="rc-wseg${cls}" style="--p:${pp}" title="${Math.round(hi)} 口（约 ${Math.round(hi * NIKO_RECIPE_SIP_ML)}ml）"></span>`;
             }
             let sipBtnsHtml = '';
             for (let n = 1; n <= 6; n++) {
@@ -49462,7 +49463,7 @@ if(typeof window !== 'undefined'){
 
         // ===== 新版本检测（合并时自动注入版本号，发现新版右下角小绿点提示，点一下即更新） =====
         // 该版本号由 verify_merge.py 合并时自动替换注入，形如 202608200839（可数值比较）
-        window.NIKO_VERSION = "202612231148";
+        window.NIKO_VERSION = "202612241216";
         // 版本号 → 可读时间（如 202609081941 → 2026-09-08 19:41），用于同步区展示最新版本更新时间
         function nikoFmtBuildVer(v) {
             if (!v || !/^\d{12}$/.test(v)) return v || '—';
