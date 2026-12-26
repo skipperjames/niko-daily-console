@@ -1,289 +1,289 @@
 {
   "version": 2,
-  "fetchedAt": "2026-12-25T14:42:04+08:00",
-  "date": "2026-12-25",
-  "summary": "今日热点：微博热搜「后会友期下期才是真结局」；百度热搜「大食物观 让中国餐桌更丰盛」；B站热搜「实测DeepSeek V4.1Flash」；百度热点「国家反诈AI App正式上线」；腾讯热点「中美恢复战区层级对话」；抖音热榜「AI短剧72小时登顶抖音热榜」；B站热门「离婚逆袭短剧B站走红」。",
+  "fetchedAt": "2026-12-26T14:24:25+08:00",
+  "date": "2026-12-26",
+  "summary": "今日热点：微博热搜「中国人均每年吃巧克力不到100克」；百度热搜「老百姓的事就是大事」；B站热搜「凡人边界之战全面爆发」；百度热点「国家反诈AI App正式上线」；腾讯热点「中美恢复战区层级对话」；抖音热榜「AI短剧72小时登顶抖音热榜」；B站热门「离婚逆袭短剧B站走红」。",
   "regions": {
     "国内": [
       {
-        "title": "后会友期下期才是真结局",
+        "title": "中国人均每年吃巧克力不到100克",
         "desc": "",
         "platform": "微博热搜",
-        "hot": "191.6万",
-        "link": "https://s.weibo.com/weibo?q=%E5%90%8E%E4%BC%9A%E5%8F%8B%E6%9C%9F%E4%B8%8B%E6%9C%9F%E6%89%8D%E6%98%AF%E7%9C%9F%E7%BB%93%E5%B1%80&Refer=top"
+        "hot": "109.9万",
+        "link": "https://s.weibo.com/weibo?q=%E4%B8%AD%E5%9B%BD%E4%BA%BA%E5%9D%87%E6%AF%8F%E5%B9%B4%E5%90%83%E5%B7%A7%E5%85%8B%E5%8A%9B%E4%B8%8D%E5%88%B0100%E5%85%8B&Refer=top"
       },
       {
-        "title": "海底捞工作人员回应午餐肉像假的",
+        "title": "海底捞称午餐肉经三方送检",
         "desc": "",
         "platform": "微博热搜",
-        "hot": "153.5万",
-        "link": "https://s.weibo.com/weibo?q=%E6%B5%B7%E5%BA%95%E6%8D%9E%E5%B7%A5%E4%BD%9C%E4%BA%BA%E5%91%98%E5%9B%9E%E5%BA%94%E5%8D%88%E9%A4%90%E8%82%89%E5%83%8F%E5%81%87%E7%9A%84&Refer=top"
+        "hot": "80.8万",
+        "link": "https://s.weibo.com/weibo?q=%E6%B5%B7%E5%BA%95%E6%8D%9E%E7%A7%B0%E5%8D%88%E9%A4%90%E8%82%89%E7%BB%8F%E4%B8%89%E6%96%B9%E9%80%81%E6%A3%80&Refer=top"
       },
       {
-        "title": "国宝时刻",
+        "title": "30项硬举措护航民营经济",
         "desc": "",
         "platform": "微博热搜",
-        "hot": "115.5万",
-        "link": "https://s.weibo.com/weibo?q=%E5%9B%BD%E5%AE%9D%E6%97%B6%E5%88%BB&Refer=top"
+        "hot": "61.8万",
+        "link": "https://s.weibo.com/weibo?q=30%E9%A1%B9%E7%A1%AC%E4%B8%BE%E6%8E%AA%E6%8A%A4%E8%88%AA%E6%B0%91%E8%90%A5%E7%BB%8F%E6%B5%8E&Refer=top"
       },
       {
-        "title": "海底捞称午餐肉事件会与当事人沟通",
+        "title": "家的方向是百事可乐",
         "desc": "",
         "platform": "微博热搜",
-        "hot": "104.1万",
-        "link": "https://s.weibo.com/weibo?q=%E6%B5%B7%E5%BA%95%E6%8D%9E%E7%A7%B0%E5%8D%88%E9%A4%90%E8%82%89%E4%BA%8B%E4%BB%B6%E4%BC%9A%E4%B8%8E%E5%BD%93%E4%BA%8B%E4%BA%BA%E6%B2%9F%E9%80%9A&Refer=top"
+        "hot": "59.9万",
+        "link": "https://s.weibo.com/weibo?q=%E5%AE%B6%E7%9A%84%E6%96%B9%E5%90%91%E6%98%AF%E7%99%BE%E4%BA%8B%E5%8F%AF%E4%B9%90&Refer=top"
       },
       {
-        "title": "后会友期居然只有纯稚和好了",
+        "title": "黄晓明曾因闹太套差点轻生",
         "desc": "",
         "platform": "微博热搜",
-        "hot": "81.5万",
-        "link": "https://s.weibo.com/weibo?q=%E5%90%8E%E4%BC%9A%E5%8F%8B%E6%9C%9F%E5%B1%85%E7%84%B6%E5%8F%AA%E6%9C%89%E7%BA%AF%E7%A8%9A%E5%92%8C%E5%A5%BD%E4%BA%86&Refer=top"
+        "hot": "56.8万",
+        "link": "https://s.weibo.com/weibo?q=%E9%BB%84%E6%99%93%E6%98%8E%E6%9B%BE%E5%9B%A0%E9%97%B9%E5%A4%AA%E5%A5%97%E5%B7%AE%E7%82%B9%E8%BD%BB%E7%94%9F&Refer=top"
       },
       {
-        "title": "王楚然把金晨拉到大家中间",
+        "title": "美国一AI公司囤了850吨实体书",
         "desc": "",
         "platform": "微博热搜",
-        "hot": "81.1万",
-        "link": "https://s.weibo.com/weibo?q=%E7%8E%8B%E6%A5%9A%E7%84%B6%E6%8A%8A%E9%87%91%E6%99%A8%E6%8B%89%E5%88%B0%E5%A4%A7%E5%AE%B6%E4%B8%AD%E9%97%B4&Refer=top"
+        "hot": "40.8万",
+        "link": "https://s.weibo.com/weibo?q=%E7%BE%8E%E5%9B%BD%E4%B8%80AI%E5%85%AC%E5%8F%B8%E5%9B%A4%E4%BA%86850%E5%90%A8%E5%AE%9E%E4%BD%93%E4%B9%A6&Refer=top"
       },
       {
-        "title": "开封清明上河园提前过年啦",
+        "title": "厉娜还在跨晚许飞已经在春晚了",
         "desc": "",
         "platform": "微博热搜",
-        "hot": "80.9万",
-        "link": "https://s.weibo.com/weibo?q=%E5%BC%80%E5%B0%81%E6%B8%85%E6%98%8E%E4%B8%8A%E6%B2%B3%E5%9B%AD%E6%8F%90%E5%89%8D%E8%BF%87%E5%B9%B4%E5%95%A6&Refer=top"
+        "hot": "36.2万",
+        "link": "https://s.weibo.com/weibo?q=%E5%8E%89%E5%A8%9C%E8%BF%98%E5%9C%A8%E8%B7%A8%E6%99%9A%E8%AE%B8%E9%A3%9E%E5%B7%B2%E7%BB%8F%E5%9C%A8%E6%98%A5%E6%99%9A%E4%BA%86&Refer=top"
       },
       {
-        "title": "医院通报15岁少年做CT摔落后身亡",
+        "title": "向野的我们这次真开播了",
         "desc": "",
         "platform": "微博热搜",
-        "hot": "80.1万",
-        "link": "https://s.weibo.com/weibo?q=%E5%8C%BB%E9%99%A2%E9%80%9A%E6%8A%A515%E5%B2%81%E5%B0%91%E5%B9%B4%E5%81%9ACT%E6%91%94%E8%90%BD%E5%90%8E%E8%BA%AB%E4%BA%A1&Refer=top"
+        "hot": "31.6万",
+        "link": "https://s.weibo.com/weibo?q=%E5%90%91%E9%87%8E%E7%9A%84%E6%88%91%E4%BB%AC%E8%BF%99%E6%AC%A1%E7%9C%9F%E5%BC%80%E6%92%AD%E4%BA%86&Refer=top"
       },
       {
-        "title": "1.5cm肺结节2年后确诊肺癌",
+        "title": "PEL",
         "desc": "",
         "platform": "微博热搜",
-        "hot": "79.3万",
-        "link": "https://s.weibo.com/weibo?q=1.5cm%E8%82%BA%E7%BB%93%E8%8A%822%E5%B9%B4%E5%90%8E%E7%A1%AE%E8%AF%8A%E8%82%BA%E7%99%8C&Refer=top"
+        "hot": "31.4万",
+        "link": "https://s.weibo.com/weibo?q=PEL&Refer=top"
       },
       {
-        "title": "做CT摔落身亡15岁少年患恶性淋巴瘤",
+        "title": "存储芯片价格或将反转",
         "desc": "",
         "platform": "微博热搜",
-        "hot": "78.6万",
-        "link": "https://s.weibo.com/weibo?q=%E5%81%9ACT%E6%91%94%E8%90%BD%E8%BA%AB%E4%BA%A115%E5%B2%81%E5%B0%91%E5%B9%B4%E6%82%A3%E6%81%B6%E6%80%A7%E6%B7%8B%E5%B7%B4%E7%98%A4&Refer=top"
+        "hot": "25.4万",
+        "link": "https://s.weibo.com/weibo?q=%E5%AD%98%E5%82%A8%E8%8A%AF%E7%89%87%E4%BB%B7%E6%A0%BC%E6%88%96%E5%B0%86%E5%8F%8D%E8%BD%AC&Refer=top"
       },
       {
-        "title": "AI的发展速度被严重低估了",
+        "title": "金价暴跌核心原因",
         "desc": "",
         "platform": "微博热搜",
-        "hot": "77.3万",
-        "link": "https://s.weibo.com/weibo?q=AI%E7%9A%84%E5%8F%91%E5%B1%95%E9%80%9F%E5%BA%A6%E8%A2%AB%E4%B8%A5%E9%87%8D%E4%BD%8E%E4%BC%B0%E4%BA%86&Refer=top"
+        "hot": "25.4万",
+        "link": "https://s.weibo.com/weibo?q=%E9%87%91%E4%BB%B7%E6%9A%B4%E8%B7%8C%E6%A0%B8%E5%BF%83%E5%8E%9F%E5%9B%A0&Refer=top"
       },
       {
-        "title": "马天宇张萌居然没和好",
+        "title": "为啥有那么多人相信有假鸡蛋的原因",
         "desc": "",
         "platform": "微博热搜",
-        "hot": "76.6万",
-        "link": "https://s.weibo.com/weibo?q=%E9%A9%AC%E5%A4%A9%E5%AE%87%E5%BC%A0%E8%90%8C%E5%B1%85%E7%84%B6%E6%B2%A1%E5%92%8C%E5%A5%BD&Refer=top"
+        "hot": "25.1万",
+        "link": "https://s.weibo.com/weibo?q=%E4%B8%BA%E5%95%A5%E6%9C%89%E9%82%A3%E4%B9%88%E5%A4%9A%E4%BA%BA%E7%9B%B8%E4%BF%A1%E6%9C%89%E5%81%87%E9%B8%A1%E8%9B%8B%E7%9A%84%E5%8E%9F%E5%9B%A0&Refer=top"
       },
       {
-        "title": "金晨团队让她不要再提节目了",
+        "title": "拆迁款487万不买房住酒店",
         "desc": "",
         "platform": "微博热搜",
-        "hot": "75.9万",
-        "link": "https://s.weibo.com/weibo?q=%E9%87%91%E6%99%A8%E5%9B%A2%E9%98%9F%E8%AE%A9%E5%A5%B9%E4%B8%8D%E8%A6%81%E5%86%8D%E6%8F%90%E8%8A%82%E7%9B%AE%E4%BA%86&Refer=top"
+        "hot": "25万",
+        "link": "https://s.weibo.com/weibo?q=%E6%8B%86%E8%BF%81%E6%AC%BE487%E4%B8%87%E4%B8%8D%E4%B9%B0%E6%88%BF%E4%BD%8F%E9%85%92%E5%BA%97&Refer=top"
       },
       {
-        "title": "许飞厉娜没和好",
+        "title": "海底捞 金晨",
         "desc": "",
         "platform": "微博热搜",
-        "hot": "75万",
-        "link": "https://s.weibo.com/weibo?q=%E8%AE%B8%E9%A3%9E%E5%8E%89%E5%A8%9C%E6%B2%A1%E5%92%8C%E5%A5%BD&Refer=top"
+        "hot": "24.8万",
+        "link": "https://s.weibo.com/weibo?q=%E6%B5%B7%E5%BA%95%E6%8D%9E%20%E9%87%91%E6%99%A8&Refer=top"
       },
       {
-        "title": "青稚白小纯十指相扣",
+        "title": "李奕臻 午餐肉好最爱午餐肉",
         "desc": "",
         "platform": "微博热搜",
-        "hot": "74.1万",
-        "link": "https://s.weibo.com/weibo?q=%E9%9D%92%E7%A8%9A%E7%99%BD%E5%B0%8F%E7%BA%AF%E5%8D%81%E6%8C%87%E7%9B%B8%E6%89%A3&Refer=top"
+        "hot": "24.4万",
+        "link": "https://s.weibo.com/weibo?q=%E6%9D%8E%E5%A5%95%E8%87%BB%20%E5%8D%88%E9%A4%90%E8%82%89%E5%A5%BD%E6%9C%80%E7%88%B1%E5%8D%88%E9%A4%90%E8%82%89&Refer=top"
       },
       {
-        "title": "大食物观 让中国餐桌更丰盛",
+        "title": "老百姓的事就是大事",
         "desc": "",
         "platform": "百度热搜",
         "hot": "热",
-        "link": "https://m.baidu.com/s?word=%E5%A4%A7%E9%A3%9F%E7%89%A9%E8%A7%82+%E8%AE%A9%E4%B8%AD%E5%9B%BD%E9%A4%90%E6%A1%8C%E6%9B%B4%E4%B8%B0%E7%9B%9B&sa=fyb_news"
+        "link": "https://m.baidu.com/s?word=%E8%80%81%E7%99%BE%E5%A7%93%E7%9A%84%E4%BA%8B%E5%B0%B1%E6%98%AF%E5%A4%A7%E4%BA%8B&sa=fyb_news"
       },
       {
-        "title": "研究生培养新方式来了",
+        "title": "中纪委直接指导县级打掉一批小官大贪",
         "desc": "",
         "platform": "百度热搜",
         "hot": "热",
-        "link": "https://m.baidu.com/s?word=%E7%A0%94%E7%A9%B6%E7%94%9F%E5%9F%B9%E5%85%BB%E6%96%B0%E6%96%B9%E5%BC%8F%E6%9D%A5%E4%BA%86&sa=fyb_news"
+        "link": "https://m.baidu.com/s?word=%E4%B8%AD%E7%BA%AA%E5%A7%94%E7%9B%B4%E6%8E%A5%E6%8C%87%E5%AF%BC%E5%8E%BF%E7%BA%A7%E6%89%93%E6%8E%89%E4%B8%80%E6%89%B9%E5%B0%8F%E5%AE%98%E5%A4%A7%E8%B4%AA&sa=fyb_news"
       },
       {
-        "title": "今年最火小生意两个月赚了上千万",
-        "desc": "",
-        "platform": "百度热搜",
-        "hot": "新",
-        "link": "https://m.baidu.com/s?word=%E4%BB%8A%E5%B9%B4%E6%9C%80%E7%81%AB%E5%B0%8F%E7%94%9F%E6%84%8F%E4%B8%A4%E4%B8%AA%E6%9C%88%E8%B5%9A%E4%BA%86%E4%B8%8A%E5%8D%83%E4%B8%87&sa=fyb_news"
-      },
-      {
-        "title": "城市更新近4.8万个项目落地",
-        "desc": "",
-        "platform": "百度热搜",
-        "hot": "热",
-        "link": "https://m.baidu.com/s?word=%E5%9F%8E%E5%B8%82%E6%9B%B4%E6%96%B0%E8%BF%914.8%E4%B8%87%E4%B8%AA%E9%A1%B9%E7%9B%AE%E8%90%BD%E5%9C%B0&sa=fyb_news"
-      },
-      {
-        "title": "马斯克：日本正在走向衰亡",
-        "desc": "",
-        "platform": "百度热搜",
-        "hot": "热",
-        "link": "https://m.baidu.com/s?word=%E9%A9%AC%E6%96%AF%E5%85%8B%EF%BC%9A%E6%97%A5%E6%9C%AC%E6%AD%A3%E5%9C%A8%E8%B5%B0%E5%90%91%E8%A1%B0%E4%BA%A1&sa=fyb_news"
-      },
-      {
-        "title": "医院通报15岁少年做CT摔落后身亡",
-        "desc": "",
-        "platform": "百度热搜",
-        "hot": "热",
-        "link": "https://m.baidu.com/s?word=%E5%8C%BB%E9%99%A2%E9%80%9A%E6%8A%A515%E5%B2%81%E5%B0%91%E5%B9%B4%E5%81%9ACT%E6%91%94%E8%90%BD%E5%90%8E%E8%BA%AB%E4%BA%A1&sa=fyb_news"
-      },
-      {
-        "title": "京东2026年终奖公告",
-        "desc": "",
-        "platform": "百度热搜",
-        "hot": "热",
-        "link": "https://m.baidu.com/s?word=%E4%BA%AC%E4%B8%9C2026%E5%B9%B4%E7%BB%88%E5%A5%96%E5%85%AC%E5%91%8A&sa=fyb_news"
-      },
-      {
-        "title": "官方回应谷爱凌雕像：不再公开展示",
+        "title": "金主爱从雪坡滑下 金正恩笑容灿烂",
         "desc": "",
         "platform": "百度热搜",
         "hot": "新",
-        "link": "https://m.baidu.com/s?word=%E5%AE%98%E6%96%B9%E5%9B%9E%E5%BA%94%E8%B0%B7%E7%88%B1%E5%87%8C%E9%9B%95%E5%83%8F%EF%BC%9A%E4%B8%8D%E5%86%8D%E5%85%AC%E5%BC%80%E5%B1%95%E7%A4%BA&sa=fyb_news"
+        "link": "https://m.baidu.com/s?word=%E9%87%91%E4%B8%BB%E7%88%B1%E4%BB%8E%E9%9B%AA%E5%9D%A1%E6%BB%91%E4%B8%8B+%E9%87%91%E6%AD%A3%E6%81%A9%E7%AC%91%E5%AE%B9%E7%81%BF%E7%83%82&sa=fyb_news"
       },
       {
-        "title": "“电子产品之母”爆发 价格大涨",
+        "title": "2026这些突破振奋人心",
         "desc": "",
         "platform": "百度热搜",
         "hot": "热",
-        "link": "https://m.baidu.com/s?word=%E2%80%9C%E7%94%B5%E5%AD%90%E4%BA%A7%E5%93%81%E4%B9%8B%E6%AF%8D%E2%80%9D%E7%88%86%E5%8F%91+%E4%BB%B7%E6%A0%BC%E5%A4%A7%E6%B6%A8&sa=fyb_news"
+        "link": "https://m.baidu.com/s?word=2026%E8%BF%99%E4%BA%9B%E7%AA%81%E7%A0%B4%E6%8C%AF%E5%A5%8B%E4%BA%BA%E5%BF%83&sa=fyb_news"
       },
       {
-        "title": "许飞厉娜不和好",
+        "title": "演员周连生去世",
         "desc": "",
         "platform": "百度热搜",
         "hot": "热",
-        "link": "https://m.baidu.com/s?word=%E8%AE%B8%E9%A3%9E%E5%8E%89%E5%A8%9C%E4%B8%8D%E5%92%8C%E5%A5%BD&sa=fyb_news"
+        "link": "https://m.baidu.com/s?word=%E6%BC%94%E5%91%98%E5%91%A8%E8%BF%9E%E7%94%9F%E5%8E%BB%E4%B8%96&sa=fyb_news"
       },
       {
-        "title": "李乃文方回应争议：真听、真看、真感受",
+        "title": "舅舅出4万供上学 外甥毕业拒还钱",
         "desc": "",
         "platform": "百度热搜",
         "hot": "热",
-        "link": "https://m.baidu.com/s?word=%E6%9D%8E%E4%B9%83%E6%96%87%E6%96%B9%E5%9B%9E%E5%BA%94%E4%BA%89%E8%AE%AE%EF%BC%9A%E7%9C%9F%E5%90%AC%E3%80%81%E7%9C%9F%E7%9C%8B%E3%80%81%E7%9C%9F%E6%84%9F%E5%8F%97&sa=fyb_news"
+        "link": "https://m.baidu.com/s?word=%E8%88%85%E8%88%85%E5%87%BA4%E4%B8%87%E4%BE%9B%E4%B8%8A%E5%AD%A6+%E5%A4%96%E7%94%A5%E6%AF%95%E4%B8%9A%E6%8B%92%E8%BF%98%E9%92%B1&sa=fyb_news"
       },
       {
-        "title": "“没挣到钱不带对象不准回”系恶搞",
+        "title": "总在凌晨2-4点醒可能是身体在求救",
         "desc": "",
         "platform": "百度热搜",
         "hot": "热",
-        "link": "https://m.baidu.com/s?word=%E2%80%9C%E6%B2%A1%E6%8C%A3%E5%88%B0%E9%92%B1%E4%B8%8D%E5%B8%A6%E5%AF%B9%E8%B1%A1%E4%B8%8D%E5%87%86%E5%9B%9E%E2%80%9D%E7%B3%BB%E6%81%B6%E6%90%9E&sa=fyb_news"
+        "link": "https://m.baidu.com/s?word=%E6%80%BB%E5%9C%A8%E5%87%8C%E6%99%A82-4%E7%82%B9%E9%86%92%E5%8F%AF%E8%83%BD%E6%98%AF%E8%BA%AB%E4%BD%93%E5%9C%A8%E6%B1%82%E6%95%91&sa=fyb_news"
       },
       {
-        "title": "沈阳保洁大叔被上海冷到 直呼受不了",
+        "title": "章子怡芭莎封面被吐槽像网红",
         "desc": "",
         "platform": "百度热搜",
         "hot": "热",
-        "link": "https://m.baidu.com/s?word=%E6%B2%88%E9%98%B3%E4%BF%9D%E6%B4%81%E5%A4%A7%E5%8F%94%E8%A2%AB%E4%B8%8A%E6%B5%B7%E5%86%B7%E5%88%B0+%E7%9B%B4%E5%91%BC%E5%8F%97%E4%B8%8D%E4%BA%86&sa=fyb_news"
+        "link": "https://m.baidu.com/s?word=%E7%AB%A0%E5%AD%90%E6%80%A1%E8%8A%AD%E8%8E%8E%E5%B0%81%E9%9D%A2%E8%A2%AB%E5%90%90%E6%A7%BD%E5%83%8F%E7%BD%91%E7%BA%A2&sa=fyb_news"
       },
       {
-        "title": "“马车专业刚毕业 汽车已来了”",
+        "title": "李乃文事件要名单还是要反思",
         "desc": "",
         "platform": "百度热搜",
         "hot": "热",
-        "link": "https://m.baidu.com/s?word=%E2%80%9C%E9%A9%AC%E8%BD%A6%E4%B8%93%E4%B8%9A%E5%88%9A%E6%AF%95%E4%B8%9A+%E6%B1%BD%E8%BD%A6%E5%B7%B2%E6%9D%A5%E4%BA%86%E2%80%9D&sa=fyb_news"
+        "link": "https://m.baidu.com/s?word=%E6%9D%8E%E4%B9%83%E6%96%87%E4%BA%8B%E4%BB%B6%E8%A6%81%E5%90%8D%E5%8D%95%E8%BF%98%E6%98%AF%E8%A6%81%E5%8F%8D%E6%80%9D&sa=fyb_news"
       },
       {
-        "title": "骗了700万人的视频 作者被抓了",
+        "title": "花3万多相亲被介绍负债4千万男子",
         "desc": "",
         "platform": "百度热搜",
         "hot": "新",
-        "link": "https://m.baidu.com/s?word=%E9%AA%97%E4%BA%86700%E4%B8%87%E4%BA%BA%E7%9A%84%E8%A7%86%E9%A2%91+%E4%BD%9C%E8%80%85%E8%A2%AB%E6%8A%93%E4%BA%86&sa=fyb_news"
+        "link": "https://m.baidu.com/s?word=%E8%8A%B13%E4%B8%87%E5%A4%9A%E7%9B%B8%E4%BA%B2%E8%A2%AB%E4%BB%8B%E7%BB%8D%E8%B4%9F%E5%80%BA4%E5%8D%83%E4%B8%87%E7%94%B7%E5%AD%90&sa=fyb_news"
       },
       {
-        "title": "实测DeepSeek V4.1Flash",
+        "title": "NBA首次父子对决",
         "desc": "",
-        "platform": "B站热搜",
-        "hot": "同题实测DeepSeek V4.1Flash",
-        "link": "https://search.bilibili.com/all?keyword=%E5%AE%9E%E6%B5%8BDeepSeek%20V4.1Flash"
+        "platform": "百度热搜",
+        "hot": "热",
+        "link": "https://m.baidu.com/s?word=NBA%E9%A6%96%E6%AC%A1%E7%88%B6%E5%AD%90%E5%AF%B9%E5%86%B3&sa=fyb_news"
       },
       {
-        "title": "影月月晒B站原神数据报告",
+        "title": "2027是无春年不宜婚嫁？专家辟谣",
+        "desc": "",
+        "platform": "百度热搜",
+        "hot": "热",
+        "link": "https://m.baidu.com/s?word=2027%E6%98%AF%E6%97%A0%E6%98%A5%E5%B9%B4%E4%B8%8D%E5%AE%9C%E5%A9%9A%E5%AB%81%EF%BC%9F%E4%B8%93%E5%AE%B6%E8%BE%9F%E8%B0%A3&sa=fyb_news"
+      },
+      {
+        "title": "22岁乡镇女教师厕所烧炭中毒身亡",
+        "desc": "",
+        "platform": "百度热搜",
+        "hot": "热",
+        "link": "https://m.baidu.com/s?word=22%E5%B2%81%E4%B9%A1%E9%95%87%E5%A5%B3%E6%95%99%E5%B8%88%E5%8E%95%E6%89%80%E7%83%A7%E7%82%AD%E4%B8%AD%E6%AF%92%E8%BA%AB%E4%BA%A1&sa=fyb_news"
+      },
+      {
+        "title": "郑合惠子任宥纶官宣恋情",
+        "desc": "",
+        "platform": "百度热搜",
+        "hot": "新",
+        "link": "https://m.baidu.com/s?word=%E9%83%91%E5%90%88%E6%83%A0%E5%AD%90%E4%BB%BB%E5%AE%A5%E7%BA%B6%E5%AE%98%E5%AE%A3%E6%81%8B%E6%83%85&sa=fyb_news"
+      },
+      {
+        "title": "女生担心被哥嫂吃绝户提前立遗嘱",
+        "desc": "",
+        "platform": "百度热搜",
+        "hot": "热",
+        "link": "https://m.baidu.com/s?word=%E5%A5%B3%E7%94%9F%E6%8B%85%E5%BF%83%E8%A2%AB%E5%93%A5%E5%AB%82%E5%90%83%E7%BB%9D%E6%88%B7%E6%8F%90%E5%89%8D%E7%AB%8B%E9%81%97%E5%98%B1&sa=fyb_news"
+      },
+      {
+        "title": "凡人边界之战全面爆发",
         "desc": "",
         "platform": "B站热搜",
         "hot": "热",
-        "link": "https://search.bilibili.com/all?keyword=%E5%BD%B1%E6%9C%88%E6%9C%88%E6%99%92B%E7%AB%99%E5%8E%9F%E7%A5%9E%E6%95%B0%E6%8D%AE%E6%8A%A5%E5%91%8A"
+        "link": "https://search.bilibili.com/all?keyword=%E5%87%A1%E4%BA%BA%E8%BE%B9%E7%95%8C%E4%B9%8B%E6%88%98%E5%85%A8%E9%9D%A2%E7%88%86%E5%8F%91"
       },
       {
-        "title": "B站跨晚首波舞台照释出",
+        "title": "TES回顾与369的两段旅程",
         "desc": "",
         "platform": "B站热搜",
         "hot": "热",
-        "link": "https://search.bilibili.com/all?keyword=B%E7%AB%99%E8%B7%A8%E6%99%9A%E9%A6%96%E6%B3%A2%E8%88%9E%E5%8F%B0%E7%85%A7%E9%87%8A%E5%87%BA"
+        "link": "https://search.bilibili.com/all?keyword=TES%E5%9B%9E%E9%A1%BE%E4%B8%8E369%E7%9A%84%E4%B8%A4%E6%AE%B5%E6%97%85%E7%A8%8B"
       },
       {
-        "title": "晓艳魔咒学开课",
+        "title": "央视拆解伪史论传播套路",
         "desc": "",
         "platform": "B站热搜",
         "hot": "热",
-        "link": "https://search.bilibili.com/all?keyword=%E6%99%93%E8%89%B3%E9%AD%94%E5%92%92%E5%AD%A6%E5%BC%80%E8%AF%BE"
+        "link": "https://search.bilibili.com/all?keyword=%E5%A4%AE%E8%A7%86%E6%8B%86%E8%A7%A3%E4%BC%AA%E5%8F%B2%E8%AE%BA%E4%BC%A0%E6%92%AD%E5%A5%97%E8%B7%AF"
       },
       {
-        "title": "欣小萌学到真的狗熊哆嗦毛了",
+        "title": "TES官宣369离队",
         "desc": "",
         "platform": "B站热搜",
         "hot": "热",
-        "link": "https://search.bilibili.com/all?keyword=%E6%AC%A3%E5%B0%8F%E8%90%8C%E5%AD%A6%E5%88%B0%E7%9C%9F%E7%9A%84%E7%8B%97%E7%86%8A%E5%93%86%E5%97%A6%E6%AF%9B%E4%BA%86"
+        "link": "https://search.bilibili.com/all?keyword=TES%E5%AE%98%E5%AE%A3369%E7%A6%BB%E9%98%9F"
       },
       {
-        "title": "李佳航后悔没要陈赫送的电脑",
+        "title": "是谁还没生成B站年度报告",
         "desc": "",
         "platform": "B站热搜",
         "hot": "热",
-        "link": "https://search.bilibili.com/all?keyword=%E6%9D%8E%E4%BD%B3%E8%88%AA%E5%90%8E%E6%82%94%E6%B2%A1%E8%A6%81%E9%99%88%E8%B5%AB%E9%80%81%E7%9A%84%E7%94%B5%E8%84%91"
+        "link": "https://search.bilibili.com/all?keyword=%E6%98%AF%E8%B0%81%E8%BF%98%E6%B2%A1%E7%94%9F%E6%88%90B%E7%AB%99%E5%B9%B4%E5%BA%A6%E6%8A%A5%E5%91%8A"
       },
       {
-        "title": "从微表情拆解许飞厉娜告密争议",
+        "title": "禁止Claude杀害人类",
+        "desc": "",
+        "platform": "B站热搜",
+        "hot": "Anthropic禁止Claude杀害人类",
+        "link": "https://search.bilibili.com/all?keyword=%E7%A6%81%E6%AD%A2Claude%E6%9D%80%E5%AE%B3%E4%BA%BA%E7%B1%BB"
+      },
+      {
+        "title": "国产芯片发展到什么程度了",
         "desc": "",
         "platform": "B站热搜",
         "hot": "热",
-        "link": "https://search.bilibili.com/all?keyword=%E4%BB%8E%E5%BE%AE%E8%A1%A8%E6%83%85%E6%8B%86%E8%A7%A3%E8%AE%B8%E9%A3%9E%E5%8E%89%E5%A8%9C%E5%91%8A%E5%AF%86%E4%BA%89%E8%AE%AE"
+        "link": "https://search.bilibili.com/all?keyword=%E5%9B%BD%E4%BA%A7%E8%8A%AF%E7%89%87%E5%8F%91%E5%B1%95%E5%88%B0%E4%BB%80%E4%B9%88%E7%A8%8B%E5%BA%A6%E4%BA%86"
       },
       {
-        "title": "镇魂街项羽压制死神",
+        "title": "吴磊零下30度雪原骑马",
         "desc": "",
         "platform": "B站热搜",
         "hot": "热",
-        "link": "https://search.bilibili.com/all?keyword=%E9%95%87%E9%AD%82%E8%A1%97%E9%A1%B9%E7%BE%BD%E5%8E%8B%E5%88%B6%E6%AD%BB%E7%A5%9E"
+        "link": "https://search.bilibili.com/all?keyword=%E5%90%B4%E7%A3%8A%E9%9B%B6%E4%B8%8B30%E5%BA%A6%E9%9B%AA%E5%8E%9F%E9%AA%91%E9%A9%AC"
       },
       {
-        "title": "华强买瓜 反转最多的一次",
+        "title": "UP主调查邵东观音岩污水",
         "desc": "",
         "platform": "B站热搜",
         "hot": "热",
-        "link": "https://search.bilibili.com/all?keyword=%E5%8D%8E%E5%BC%BA%E4%B9%B0%E7%93%9C%20%E5%8F%8D%E8%BD%AC%E6%9C%80%E5%A4%9A%E7%9A%84%E4%B8%80%E6%AC%A1"
+        "link": "https://search.bilibili.com/all?keyword=UP%E4%B8%BB%E8%B0%83%E6%9F%A5%E9%82%B5%E4%B8%9C%E8%A7%82%E9%9F%B3%E5%B2%A9%E6%B1%A1%E6%B0%B4"
       },
       {
-        "title": "北民大四学生回应高速救火",
+        "title": "锐评2026华语最烂歌曲",
         "desc": "",
         "platform": "B站热搜",
         "hot": "热",
-        "link": "https://search.bilibili.com/all?keyword=%E5%8C%97%E6%B0%91%E5%A4%A7%E5%9B%9B%E5%AD%A6%E7%94%9F%E5%9B%9E%E5%BA%94%E9%AB%98%E9%80%9F%E6%95%91%E7%81%AB"
+        "link": "https://search.bilibili.com/all?keyword=%E9%94%90%E8%AF%842026%E5%8D%8E%E8%AF%AD%E6%9C%80%E7%83%82%E6%AD%8C%E6%9B%B2"
       },
       {
         "title": "国家反诈AI App正式上线",
